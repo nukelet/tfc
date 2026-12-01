@@ -86,6 +86,10 @@
 \vspace*{\fill}\vspace*{\fill}
 
 \ABNTEXchapterfont\bfseries\Large\imprimirtitulo
+\abntex@ifnotempty{\imprimirsubtitulo}{%
+  \par\vspace{.5cm}
+  \ABNTEXchapterfont\large\imprimirsubtitulo
+}%
 \end{center}
 
 \vspace*{\fill}
@@ -112,8 +116,8 @@
 
 \noindent
 \begin{minipage}{.4\textwidth}\SingleSpacing		
-Este exemplar corresponde \`{a} vers\~{a}o final da tese defendida pelo
-	aluno \imprimirautor , e orientada pelo \imprimirorientador \\[4mm]
+Trabalho apresentado como requisito para conclusão do curso de ENGENHARIA DE COMPUTAÇÃO, orientado pelo Prof(a). Dr(a). Isaías Felzmann
+	\\[4mm]
 	\rule{\textwidth}{0.2mm} \hfill
 \end{minipage}
 

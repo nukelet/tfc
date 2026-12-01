@@ -11,29 +11,14 @@
 
 % ---- ELEMENTOS PRÉ-TEXTUAIS ----
 
-\imprimircapa
-
+% A folha de rosto serve como capa (sem página de capa separada).
 \imprimirfolhaderosto
+\cleardoublepage
 
-% --- Ficha catalográfica ---
-% Versão final: substituir o ambiente abaixo por \includepdf{ficha-catalografica.pdf}
-\begin{fichacatalografica}
-  \vspace*{\fill}
-  \begin{center}
-    \textsc{Inserir aqui a ficha catalogr\'{a}fica fornecida pela BAE.}
-  \end{center}
-  \vspace*{\fill}
-\end{fichacatalografica}
-
-% --- Folha de aprovação ---
-% Versão final: substituir por \includepdf[pagecommand={\thispagestyle{plain}}]{folha-assinaturas.pdf}
-\newpage
-\vspace*{\fill}
-\begin{center}
-  \textsc{Inserir aqui a folha de assinaturas.}
-\end{center}
-\vspace*{\fill}
-\newpage
+% --- Agradecimentos ---
+\begin{agradecimentos}
+Inserir aqui os agradecimentos.
+\end{agradecimentos}
 \cleardoublepage
 
 % --- Resumo e Abstract ---
@@ -42,9 +27,9 @@ A Computação Aproximada propõe trocar a exatidão dos resultados por eficiên
 das formas de aplicá-la à memória principal é operar chips de DRAM comuns fora da margem de
 segurança dos seus parâmetros. Este trabalho caracteriza experimentalmente os erros de leitura da
 memória DDR3 de uma placa Arty A7-100T quando os parâmetros do controlador de memória de código
-aberto UberDDR3 são levados para fora dos valores da folha de dados. Um sistema-em-chip LiteX com
-um processador VexRiscv, sintetizado com o fluxo de código aberto openXC7 em um ambiente
-reproduzível baseado em Nix, executa um firmware de teste escrito em Rust que registra cada bit
+aberto UberDDR3 são levados para fora dos valores da folha de dados. Um system-on-chip \texttt{LiteX} com
+um processador VexRiscv, sintetizado com o fluxo de código aberto \texttt{openXC7} em um ambiente
+reproduzível baseado em \texttt{Nix}, executa um firmware de teste escrito em Rust que registra cada bit
 invertido com a sua linha, banco, coluna, pino de dados e beat do burst. Reduzir os tempos
 entre comandos nunca produziu erro de dados: cada configuração passou no teste completo de
 \SI{16}{\mebi\byte} ou impediu a calibração do controlador. Aumentar o intervalo de refresh em
@@ -59,7 +44,7 @@ dos erros de refresh, mas não a sua repetibilidade.
 
 \vspace{\onelineskip}
 
-\noindent\textbf{Palavras-chaves}: Computação Aproximada; memória aproximada; DDR3; DRAM;
+\noindent\textbf{Palavras-chave}: Computação Aproximada; memória aproximada; DDR3; DRAM;
 refresh; FPGA.
 
 \newpage
@@ -71,8 +56,8 @@ Approximate computing trades result accuracy for energy efficiency, and one way 
 main memory is to run commodity DRAM chips outside the safety margin of their parameters. This
 work experimentally characterizes the read errors of the DDR3 memory of an Arty A7-100T board when
 the parameters of the open-source UberDDR3 memory controller are pushed outside the datasheet
-values. A LiteX system-on-chip with a VexRiscv core, built with the open-source openXC7 flow in a
-reproducible Nix environment, runs a test firmware written in Rust that records every flipped bit
+values. A \texttt{LiteX} system-on-chip with a VexRiscv core, built with the open-source \texttt{openXC7} flow in a
+reproducible \texttt{Nix} environment, runs a test firmware written in Rust that records every flipped bit
 with its row, bank, column, data pin and burst beat. Shortening the command timings never produced
 a data error: each setting either passed the full \SI{16}{\mebi\byte} test or stopped the
 controller from calibrating. Stretching the refresh interval up to 30 times gave no errors, and
@@ -116,7 +101,7 @@ errors well, but not their repeatability.
   \item[REF] Comando de refresh
   \item[RTL] Descrição em nível de transferência entre registradores
   \item[RTT\_NOM] Resistência nominal da terminação no chip
-  \item[SoC] Sistema-em-chip
+  \item[SoC] System-on-chip
   \item[UART] Transmissor e receptor assíncrono universal
   \item[WR] Comando de escrita
 \end{siglas}
@@ -152,13 +137,13 @@ seja viável, é preciso saber quantos erros aparecem, onde eles aparecem e como
 
 O presente trabalho tem como objetivo caracterizar o comportamento de erro de uma memória DDR3
 real quando os parâmetros do seu controlador são levados para fora dos valores da folha de dados.
-O aparato experimental é constituído de uma FPGA executando um sistema-em-chip com um soft core
+O aparato experimental é constituído de uma FPGA executando um system-on-chip com um soft core
 de controlador de memória DDR3 de código aberto, o UberDDR3~\cite{uberddr3}, e um firmware de
 teste escrito em Rust que registra a posição física de cada bit errado. Utilizando esse
 controlador, variamos o intervalo de refresh, os tempos mínimos entre comandos, a frequência do
 barramento, a terminação no chip, a impedância do driver de saída e o modo de self-refresh. Todo
 o fluxo, da síntese do hardware à análise dos dados, usa ferramentas de código aberto e é
-reproduzível por meio do gerenciador de pacotes Nix.
+reproduzível por meio do gerenciador de pacotes \texttt{Nix}.
 
 O texto está organizado da seguinte forma. O Capítulo~\ref{cap:desenvolvimento} apresenta a
 Computação Aproximada, o funcionamento da DRAM e os trabalhos relacionados. O
@@ -417,7 +402,7 @@ ordenados pela significância dos bits, de forma que as linhas com os bits mais 
 recebem refresh na taxa normal e as demais com um período mais longo. Em simulação, a potência de
 refresh caiu 69,68\% com perda de acurácia desprezível nas redes GoogLeNet e VGG-16.
 
-O grupo de Felzmann, Fabrício Filho e Wanner estudou como integrar memórias aproximadas a
+Felzmann et~al. estudaram como integrar memórias aproximadas a
 sistemas reais. O Risk-5~\cite{felzmann2020risk5} estende a arquitetura RISC-V com registradores
 de controle para unidades aproximadas, entre elas um controlador de DRAM que reduz a tensão de
 cada banco de forma independente; em simulação, a memória aproximada economizou em média 22,4\%
@@ -489,7 +474,7 @@ nas seções a seguir.
   \draw[<->] (bus) -- node[above]{128 bits} (ctl);
   \draw[<->] (ctl) -- node[above, pos=0.62]{16 bits} (dram);
   \node[grp, fit=(cpu)(rom)(bus)(uart)(ctl), label={[font=\footnotesize]above:FPGA XC7A100T (Arty A7-100T)}] (fpga) {};
-  \node[blk] (host) at (3.2,-4.3) {computador (Nix):\\síntese, \code{sweep.py}, \code{collect\_data.py}};
+  \node[blk] (host) at (3.2,-4.3) {computador (\texttt{Nix}):\\síntese, \code{sweep.py}, \code{collect\_data.py}};
   \draw[->] (host.east) -| node[pos=0.75, right]{bitstream (JTAG)} (ctl |- fpga.south);
   \draw[->] (uart) -- node[right]{log de teste} (host);
 \end{tikzpicture}
@@ -506,41 +491,39 @@ XC7A100T e um chip de memória DDR3 Micron MT41K128M16~\cite{micron2gbddr3} de
 linhas por 1024 colunas. A placa ficou à temperatura ambiente durante todos os experimentos, e a
 temperatura não foi controlada nem registrada.
 
-\section{Ambiente de desenvolvimento com Nix}
+\section{Ambiente de desenvolvimento com \texttt{Nix}}
 \label{sec:nix}
 
-Todas as ferramentas usadas no trabalho são fornecidas por um flake do Nix~\cite{dolstra2004nix},
+Todas as ferramentas usadas no trabalho são fornecidas por um flake do \texttt{Nix}~\cite{dolstra2004nix},
 um gerenciador de pacotes funcional em que cada pacote é descrito por uma expressão que fixa
 exatamente as suas dependências. O arquivo \code{flake.lock} registra a revisão de cada entrada
-(o nixpkgs, o toolchain openXC7, os pacotes do LiteX e o overlay do Rust), e o comando
-\code{nix develop} abre um ambiente com o LiteX e as suas dependências Python, o compilador Rust
-para o alvo \code{riscv32im-unknown-none-elf}, o yosys, o nextpnr-xilinx com a base de dados do
-dispositivo, o prjxray, o openFPGALoader e o TeX Live usado para compilar este texto. Dessa
-maneira, qualquer pessoa com o Nix instalado obtém as mesmas versões das ferramentas, tanto em
+(o nixpkgs, o toolchain \texttt{openXC7}, os pacotes do \texttt{LiteX} e o overlay do Rust), e o comando
+\code{nix develop} abre um ambiente com o \texttt{LiteX} e as suas dependências Python, o compilador Rust
+para o alvo \code{riscv32im-unknown-none-elf}, o \texttt{yosys}, o \texttt{nextpnr-xilinx} com a base de dados do
+dispositivo, o \texttt{prjxray}, o \texttt{openFPGALoader} e o TeX Live usado para compilar este texto. Dessa
+maneira, qualquer pessoa com o \texttt{Nix} instalado obtém as mesmas versões das ferramentas, tanto em
 máquinas x86-64 quanto em máquinas ARM de 64 bits (aarch64). Fixar as versões foi necessário na
-prática: o yosys mais recente do nixpkgs, por exemplo, gera células do tipo \code{\$scopeinfo}
-que a versão do nextpnr-xilinx usada pelo openXC7 não reconhece, e por isso o yosys é tirado do
-mesmo nixpkgs fixado pelo openXC7.
+prática dado que o \texttt{yosys} precisa usar as mesmas versões de dependências que o \texttt{openXC7}.
 
 \section{Fluxo de síntese de código aberto}
 \label{sec:openxc7}
 
 O bitstream é gerado sem as ferramentas proprietárias da Xilinx, usando o fluxo
-openXC7~\cite{openxc7}: o yosys faz a síntese lógica, o nextpnr-xilinx faz o posicionamento e o
-roteamento, as ferramentas do projeto prjxray convertem o resultado no formato de bitstream da
-família 7 e o openFPGALoader carrega o bitstream na FPGA pela interface JTAG da placa. Cada
+\texttt{openXC7}~\cite{openxc7}: o \texttt{yosys} faz a síntese lógica, o \texttt{nextpnr-xilinx} faz o posicionamento e o
+roteamento, as ferramentas do projeto \texttt{prjxray} convertem o resultado no formato de bitstream da
+família 7 e o \texttt{openFPGALoader} carrega o bitstream na FPGA pela interface JTAG da placa. Cada
 configuração leva cerca de três minutos para ser sintetizada.
 
 Esse fluxo ainda tem limitações. Uma ROM mapeada em blocos de RAM de 36\,Kb inicializados teve
 o conteúdo corrompido, e por isso a ROM foi fixada em \SI{24}{\kibi\byte}, que é mapeada em blocos
-de 18\,Kb. Além disso, o nextpnr-xilinx estima o clock máximo do processador entre 65 e
+de 18\,Kb. Além disso, o \texttt{nextpnr-xilinx} estima o clock máximo do processador entre 65 e
 \SI{85}{\mega\hertz}, dependendo da semente, em torno dos \SI{83.33}{\mega\hertz} usados; como a
 configuração de referência passou em todos os testes, isso não introduziu erros na prática.
 
-\section{Sistema-em-chip}
+\section{System-on-chip}
 \label{sec:soc}
 
-O sistema-em-chip é descrito com o LiteX~\cite{kermarrec2020litex}, um framework em Python para
+O system-on-chip é descrito com o \texttt{LiteX}~\cite{kermarrec2020litex}, um framework em Python para
 construção de SoCs em FPGA. Ele contém:
 \begin{itemize}
   \item um processador VexRiscv~\cite{vexriscv} na variante ``lite'' (RV32IM, com cache de
@@ -559,7 +542,7 @@ Na configuração de referência, o clock da DDR3 é \SI{333.33}{\mega\hertz}, e
 processador operam a \SI{83.33}{\mega\hertz}. O controlador usa os tempos do grau DDR3-1066 e o
 tRFC de \SI{160}{\nano\second} de um chip de \SI{2}{\giga\bit}. A referência de
 \SI{200}{\mega\hertz} exigida pela calibração dos atrasos de entrada limita os clocks de DDR3
-possíveis a 300, 320, 333,33, 350 e \SI{400}{\mega\hertz}.
+possíveis a \SI{300}{\mega\hertz}, \SI{320}{\mega\hertz}, \SI{333.33}{\mega\hertz}, \SI{350}{\mega\hertz} e \SI{400}{\mega\hertz}.
 
 O UberDDR3 divide o endereço de um acesso de 128 bits em linha, banco e coluna, nessa ordem a
 partir do bit mais significativo. Do ponto de vista do processador, os bits 3 a 0 do endereço
@@ -592,10 +575,12 @@ diferentes. O tRCD, o tRP, o tRAS, o tRTP, o tWR e o tWTR são arredondados para
 posicionados nos slots de comando. Como os slots de cada comando são fixos (a
 \SI{333}{\mega\hertz}, RD e WR no slot 3, ACT no slot 2 e PRE no slot 0), existe um piso: dois
 comandos em ciclos diferentes do controlador nunca ficam mais próximos do que a distância entre os
-seus slots. A Tabela~\ref{tab:spacing} reproduz essa aritmética. Ela mostra que valores de tRCD e
+seus slots. A Tabela~\ref{tab:spacing} reproduz essa aritmética. Ela mostra que, na maioria dos casos, valores de tRCD e
 tRP entre 0 e \SI{9}{\nano\second} não encurtam o espaçamento real, que já está no piso e acima
-dos \SI{13.75}{\nano\second} da folha de dados. Apenas o tRAS, o tWR, o tWTR e o tRTP iguais a
-zero realmente aproximam os comandos. Esses valores foram calculados a partir do RTL e não foram
+dos \SI{13.75}{\nano\second} da folha de dados. As exceções são o tRCD de \SI{6}{\nano\second}, que
+reduz o PRE$\to$ACT de 6 para 5 ciclos, e o de \SI{9}{\nano\second}, que reduz o WR$\to$PRE de 17
+para 15 ciclos, por causa do arredondamento para os slots. Além deles, apenas o tRAS, o tWR, o tWTR
+e o tRTP iguais a zero realmente aproximam os comandos. Esses valores foram calculados a partir do RTL e não foram
 confirmados em simulação.
 
 \begin{table}[htb]
@@ -611,8 +596,8 @@ Configuração & ACT$\to$RD & PRE$\to$ACT & ACT$\to$PRE & RD$\to$PRE & WR$\to$RD
 \midrule
 referência            & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & 17 (51) \\
 tRCD = 0 ou 3\,ns     & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & 17 (51) \\
-tRCD = 6\,ns          & 6 (18) & 5 (15) & 15 (45) & 5 (15) & 16 (48) & 17 (51) \\
-tRCD = 9\,ns          & 7 (21) & 6 (18) & 14 (42) & 7 (21) & 16 (48) & 15 (45) \\
+tRCD = 6\,ns          & 6 (18) & \textbf{5 (15)} & 15 (45) & 5 (15) & 16 (48) & 17 (51) \\
+tRCD = 9\,ns          & 7 (21) & 6 (18) & 14 (42) & 7 (21) & 16 (48) & \textbf{15 (45)} \\
 tRP = 0 a 9\,ns       & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & 17 (51) \\
 tRAS = 0              & 5 (15) & 6 (18) & \textbf{2 (6)}  & 5 (15) & 16 (48) & 17 (51) \\
 tWR = 0               & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & \textbf{9 (27)} \\
@@ -650,10 +635,10 @@ bit de estado indicando que a DRAM de fato entrou em self-refresh.
 \section{Firmware de teste}
 \label{sec:firmware}
 
-O teste de memória da BIOS do LiteX para no primeiro erro e testa apenas \SI{2}{\mebi\byte}, o
+O teste de memória da BIOS do \texttt{LiteX} para no primeiro erro e testa apenas \SI{2}{\mebi\byte}, o
 que não serve para contar e localizar erros. Por isso, ele foi substituído por um firmware
 bare-metal escrito em Rust, sem nenhuma dependência externa. Um script de build lê o arquivo
-\code{csr.csv} gerado pelo LiteX e produz os endereços dos registradores do SoC e o script de
+\code{csr.csv} gerado pelo \texttt{LiteX} e produz os endereços dos registradores do SoC e o script de
 ligação, de modo que o firmware acompanha automaticamente qualquer mudança no mapa de memória.
 Ao iniciar, o firmware espera a calibração do controlador e executa um teste do barramento de
 dados, um teste do barramento de endereços e sete testes de preenchimento da região inteira
@@ -719,8 +704,10 @@ clock da DDR3 de \SI{400}{\mega\hertz}            & passou (timing não fechado)
 
 Nenhuma redução dos tempos entre comandos produziu erro de dados (Tabela~\ref{tab:timing}). No
 caso do tRCD e do tRP, o piso imposto pelos slots de comando (Tabela~\ref{tab:spacing}) mantém o
-espaçamento real acima do valor da folha de dados, de modo que esses resultados não dizem nada
-sobre a DRAM. Já o tRAS, o tWR, o tWTR e o tRTP iguais a zero realmente aproximaram os comandos, e
+espaçamento real acima do valor da folha de dados na maioria das configurações, de modo que esses
+resultados não dizem nada sobre a DRAM nesses casos. Já o tRAS, o tWR, o tWTR e o tRTP iguais a
+zero, e os tRCD de \SI{6}{\nano\second} e \SI{9}{\nano\second}, realmente aproximaram alguns pares
+de comandos, e
 a DRAM continuou retornando os dados corretos, à temperatura ambiente e com o padrão de acesso do
 teste. Não foi verificado se o acesso sequencial do teste chega a produzir as sequências
 ACT$\to$PRE ou WR$\to$PRE com o espaçamento mínimo.
@@ -736,7 +723,7 @@ para \num{35595} ciclos, cerca de \SI{427}{\micro\second}. Cada linha recebe ent
 com $N = 100$ (\SI{6.4}{\second}) descritas na Seção~\ref{sec:res-refresh}, o que é coerente com
 o resultado limpo dessa configuração.
 
-A \SI{400}{\mega\hertz}, o bitstream passou nos testes, mas o nextpnr-xilinx estima o clock do
+A \SI{400}{\mega\hertz}, o bitstream passou nos testes, mas o \texttt{nextpnr-xilinx} estima o clock do
 controlador em \SI{92}{\mega\hertz}, abaixo dos \SI{100}{\mega\hertz} pedidos, e uma síntese
 anterior da mesma configuração não calibrou; esse ponto de operação não é confiável. Já o clock
 de \SI{300}{\mega\hertz}, o mais baixo permitido pela PLL, passou nos testes, e essa é a direção
@@ -799,7 +786,7 @@ recebendo refresh a cada \SI{1.9}{\second}, não houve nenhum erro, e os primeir
 com $N = 100$, quando o intervalo chega a \SI{6.4}{\second} (Tabela~\ref{tab:refresh} e
 Figura~\ref{fig:refresh}). Esse resultado é coerente com o de Chang
 et~al.~\cite{chang2017voltage}, que observaram poucas dezenas de células fracas com
-\SI{2}{\second} sem refresh. Todos os erros foram inversões de um único bit, e a calibração nunca
+\SI{2048}{\milli\second} sem refresh. Todos os erros foram inversões de um único bit, e a calibração nunca
 foi afetada. No conjunto de testes, os erros só apareceram no preenchimento pseudoaleatório, que é
 o teste mais longo e, portanto, o que deixa os dados mais tempo sem acesso.
 
@@ -899,10 +886,10 @@ Aumentar a resistência de terminação, o que reduz a corrente de terminação,
 \SI{120}{\ohm} (Tabela~\ref{tab:io}). Desativar a terminação corrompeu de 15\% a 22\% das palavras
 nos preenchimentos com padrões constantes e cerca de metade delas nos preenchimentos com endereço
 e dados aleatórios, com vários bits errados por palavra. Esse comportamento é típico de uma falha
-de integridade de sinal no barramento, e não de células fracas. A impedância de \SI{34}{\ohm} é
-um driver mais forte que o padrão, que não economiza energia; ela foi incluída por ser o único
-outro valor do parâmetro e falhou da mesma forma que a terminação desativada, cerca de três
-vezes menos.
+de integridade de sinal no barramento, e não de células fracas. A impedância de \SI{34}{\ohm} corresponde
+a um driver mais forte que o padrão de \SI{40}{\ohm}. Ela foi incluída por ser o único outro valor
+do parâmetro e falhou da mesma forma que a terminação desativada, mas com cerca de um terço das
+palavras corrompidas.
 
 \section{Self-refresh}
 \label{sec:res-sref}
@@ -940,7 +927,7 @@ do RTL, sem confirmação em simulação.
 
 Este trabalho caracterizou o comportamento de erro da memória DDR3 de uma placa Arty A7-100T
 quando o controlador UberDDR3 é configurado fora dos valores da folha de dados, usando um aparato
-construído apenas com ferramentas de código aberto e reproduzível por meio do Nix. O intervalo de
+construído apenas com ferramentas de código aberto e reproduzível por meio do \texttt{Nix}. O intervalo de
 refresh mostrou a maior margem: ele pode ser aumentado em 30 vezes sem nenhum erro, e os erros que
 aparecem a partir de 100 vezes são bit flips isolados em uma população fixa de células fracas. A
 terminação no chip pode ser aumentada para \SI{120}{\ohm} sem erros, enquanto a redução dos tempos
