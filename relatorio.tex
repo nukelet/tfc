@@ -1,0 +1,1035 @@
+% Arquivo principal. Segue o modelo de tese da FEEC (CCPG 001/2015), baseado no abnTeX2.
+% Compilação: make (ou latexmk -pdf relatorio.tex)
+
+\input{preambulo}
+
+\makeindex
+
+\begin{document}
+
+\frenchspacing
+
+% ---- ELEMENTOS PRÉ-TEXTUAIS ----
+
+\imprimircapa
+
+\imprimirfolhaderosto
+
+% --- Ficha catalográfica ---
+% Versão final: substituir o ambiente abaixo por \includepdf{ficha-catalografica.pdf}
+\begin{fichacatalografica}
+  \vspace*{\fill}
+  \begin{center}
+    \textsc{Inserir aqui a ficha catalogr\'{a}fica fornecida pela BAE.}
+  \end{center}
+  \vspace*{\fill}
+\end{fichacatalografica}
+
+% --- Folha de aprovação ---
+% Versão final: substituir por \includepdf[pagecommand={\thispagestyle{plain}}]{folha-assinaturas.pdf}
+\newpage
+\vspace*{\fill}
+\begin{center}
+  \textsc{Inserir aqui a folha de assinaturas.}
+\end{center}
+\vspace*{\fill}
+\newpage
+\cleardoublepage
+
+% --- Resumo e Abstract ---
+\begin{resumo}
+A Computação Aproximada propõe trocar a exatidão dos resultados por eficiência energética, e uma
+das formas de aplicá-la à memória principal é operar chips de DRAM comuns fora da margem de
+segurança dos seus parâmetros. Este trabalho caracteriza experimentalmente os erros de leitura da
+memória DDR3 de uma placa Arty A7-100T quando os parâmetros do controlador de memória de código
+aberto UberDDR3 são levados para fora dos valores da folha de dados. Um sistema-em-chip LiteX com
+um processador VexRiscv, sintetizado com o fluxo de código aberto openXC7 em um ambiente
+reproduzível baseado em Nix, executa um firmware de teste escrito em Rust que registra cada bit
+invertido com a sua linha, banco, coluna, pino de dados e beat do burst. Reduzir os tempos
+entre comandos nunca produziu erro de dados: cada configuração passou no teste completo de
+\SI{16}{\mebi\byte} ou impediu a calibração do controlador. Aumentar o intervalo de refresh em
+até 30 vezes não gerou erros, e a partir de 100 vezes surgiram erros de um único bit. As células
+que falham são as mesmas de uma execução para outra e estão distribuídas uniformemente pelos bits
+da palavra, e o sentido da inversão é determinado pela linha. Aumentar a terminação no chip para
+\SI{60}{\ohm} ou \SI{120}{\ohm} não gerou erros, enquanto desativá-la, ou trocar o driver de
+saída da DRAM para \SI{34}{\ohm}, corrompeu milhões de palavras. Manter o self-refresh por
+\SI{10}{\second}, inclusive nos modos de matriz parcial, também não gerou erros. Os resultados
+indicam que o modelo de bit flips uniformes usado em trabalhos anteriores descreve bem a posição
+dos erros de refresh, mas não a sua repetibilidade.
+
+\vspace{\onelineskip}
+
+\noindent\textbf{Palavras-chaves}: Computação Aproximada; memória aproximada; DDR3; DRAM;
+refresh; FPGA.
+
+\newpage
+
+\begin{otherlanguage*}{english}
+\begin{center}{\ABNTEXchapterfont\huge Abstract}\end{center}
+
+Approximate computing trades result accuracy for energy efficiency, and one way to apply it to
+main memory is to run commodity DRAM chips outside the safety margin of their parameters. This
+work experimentally characterizes the read errors of the DDR3 memory of an Arty A7-100T board when
+the parameters of the open-source UberDDR3 memory controller are pushed outside the datasheet
+values. A LiteX system-on-chip with a VexRiscv core, built with the open-source openXC7 flow in a
+reproducible Nix environment, runs a test firmware written in Rust that records every flipped bit
+with its row, bank, column, data pin and burst beat. Shortening the command timings never produced
+a data error: each setting either passed the full \SI{16}{\mebi\byte} test or stopped the
+controller from calibrating. Stretching the refresh interval up to 30 times gave no errors, and
+single-bit errors appeared from 100 times onwards. The failing cells are the same from run to run
+and are spread uniformly over the bits of the word, and the flip direction is set by the row.
+Raising the on-die termination to \SI{60}{\ohm} or \SI{120}{\ohm} gave no errors, while disabling
+it, or switching the DRAM output driver to \SI{34}{\ohm}, corrupted millions of words. Holding
+self-refresh for \SI{10}{\second}, including partial-array modes, also gave no errors. The results
+indicate that the uniform bit-flip model used in previous work describes the position of refresh
+errors well, but not their repeatability.
+
+\vspace{\onelineskip}
+
+\noindent\textbf{Keywords}: approximate computing; approximate memory; DDR3; DRAM; refresh; FPGA.
+\end{otherlanguage*}
+\end{resumo}
+
+% --- Lista de figuras ---
+\pdfbookmark[0]{\listfigurename}{lof}
+\listoffigures*
+\cleardoublepage
+
+% --- Lista de tabelas ---
+\pdfbookmark[0]{\listtablename}{lot}
+\listoftables*
+\cleardoublepage
+
+% --- Lista de abreviaturas e siglas ---
+\begin{siglas}
+  \item[ACT] Comando de ativação (abre uma linha)
+  \item[ASR] Auto self-refresh
+  \item[DIC] Controle de impedância do driver de saída
+  \item[DRAM] Memória dinâmica de acesso aleatório
+  \item[FPGA] Arranjo de portas programável em campo
+  \item[JTAG] Interface de teste e configuração (Joint Test Action Group)
+  \item[MR] Registrador de modo da DRAM
+  \item[ODT] Terminação no chip (on-die termination)
+  \item[PASR] Self-refresh de matriz parcial (partial array self-refresh)
+  \item[PRE] Comando de pré-carga (fecha uma linha)
+  \item[RD] Comando de leitura
+  \item[REF] Comando de refresh
+  \item[RTL] Descrição em nível de transferência entre registradores
+  \item[RTT\_NOM] Resistência nominal da terminação no chip
+  \item[SoC] Sistema-em-chip
+  \item[UART] Transmissor e receptor assíncrono universal
+  \item[WR] Comando de escrita
+\end{siglas}
+
+% --- Sumário ---
+\pdfbookmark[0]{\contentsname}{toc}
+\tableofcontents*
+\clearpage
+
+% ---- ELEMENTOS TEXTUAIS ----
+\textual
+
+\chapter{Introdução}
+\label{cap:intro}
+
+A crescente demanda por workloads computacionalmente intensos (como treinamento e execução de
+modelos de IA) tornou a eficiência energética dos sistemas computacionais uma questão cada vez
+mais importante. A memória tem uma participação relevante nesse consumo, podendo chegar a mais da
+metade da energia total do sistema em workloads com uso intenso de memória~\cite{filho2022static}.
+Dessa maneira, reduzir a energia gasta pela memória principal é um problema de grande relevância
+atualmente.
+
+Um paradigma que tem ganhado popularidade é o da Computação Aproximada, que consiste no uso de
+técnicas computacionais e de dispositivos de hardware que retornam resultados aproximados em vez
+de exatos, em troca de menor consumo de energia~\cite{han2013approximate}. Um exemplo, que é o
+foco deste trabalho, é o uso de memórias aproximadas, que armazenam dados com um certo grau de
+imprecisão. Os fabricantes de DRAM especificam os parâmetros de operação dos seus chips (tensão,
+latências, intervalo de refresh) com uma margem de segurança larga em relação ao pior
+caso~\cite{chang2017voltage}, e uma das formas propostas na literatura para implementar memórias
+aproximadas com hardware já existente é justamente operar a DRAM fora dessa margem, ajustando
+parâmetros como o refresh rate~\cite{nguyen2018refresh, felzmann2020risk5}. Para que essa técnica
+seja viável, é preciso saber quantos erros aparecem, onde eles aparecem e como eles se comportam.
+
+O presente trabalho tem como objetivo caracterizar o comportamento de erro de uma memória DDR3
+real quando os parâmetros do seu controlador são levados para fora dos valores da folha de dados.
+O aparato experimental é constituído de uma FPGA executando um sistema-em-chip com um soft core
+de controlador de memória DDR3 de código aberto, o UberDDR3~\cite{uberddr3}, e um firmware de
+teste escrito em Rust que registra a posição física de cada bit errado. Utilizando esse
+controlador, variamos o intervalo de refresh, os tempos mínimos entre comandos, a frequência do
+barramento, a terminação no chip, a impedância do driver de saída e o modo de self-refresh. Todo
+o fluxo, da síntese do hardware à análise dos dados, usa ferramentas de código aberto e é
+reproduzível por meio do gerenciador de pacotes Nix.
+
+O texto está organizado da seguinte forma. O Capítulo~\ref{cap:desenvolvimento} apresenta a
+Computação Aproximada, o funcionamento da DRAM e os trabalhos relacionados. O
+Capítulo~\ref{cap:objetivos} define os objetivos do trabalho, o Capítulo~\ref{cap:metodologia}
+descreve o aparato experimental e o Capítulo~\ref{cap:resultados} apresenta e discute os
+resultados. Por fim, a Conclusão resume os principais resultados e aponta trabalhos futuros.
+
+\chapter{Desenvolvimento}
+\label{cap:desenvolvimento}
+
+\section{Computação Aproximada}
+\label{sec:ac}
+
+A Computação Aproximada é um paradigma de projeto que troca a exatidão dos resultados por
+eficiência energética ou desempenho. Diferentemente da computação estocástica ou probabilística,
+uma técnica aproximada pode ser determinística: ela produz sempre o mesmo resultado impreciso para
+a mesma entrada~\cite{han2013approximate}. O paradigma se apoia na observação de que muitas
+aplicações (processamento de imagem, áudio e vídeo, reconhecimento de padrões, mineração de dados,
+aprendizado de máquina) não precisam de um resultado perfeito para serem úteis. Han e
+Orshansky~\cite{han2013approximate} apontam como fontes dessa tolerância os limites da percepção
+humana, a redundância dos dados de entrada e o ruído que já existe nas próprias entradas.
+
+As técnicas aproximadas aparecem em vários níveis do sistema. Em hardware, exemplos clássicos são
+somadores e multiplicadores que simplificam a lógica dos bits menos significativos e o voltage
+overscaling, que reduz a tensão de alimentação de um circuito abaixo do valor seguro e aceita os
+erros de temporização resultantes~\cite{han2013approximate}. Felzmann
+et~al.~\cite{felzmann2020risk5} classificam as unidades aproximadas de hardware de acordo com o
+controle que oferecem ao software. Uma dessas classes é a das aproximações indiretamente
+configuráveis, que levam parâmetros de hardware comum (como a tensão, o refresh rate ou as
+latências de uma DRAM) além do limite seguro de operação. As técnicas estudadas neste trabalho
+pertencem a essa classe.
+
+Avaliar um sistema aproximado exige medir o quanto o resultado se afastou do exato. Em circuitos
+aritméticos são comuns métricas como a taxa de erro (a fração de saídas incorretas) e a
+significância do erro (o quanto cada saída incorreta se distancia da
+correta)~\cite{han2013approximate}. Em aplicações são usadas métricas como o erro relativo médio,
+o PSNR e o SSIM de imagens. Felzmann et~al.~\cite{felzmann2021quality} mostram, porém, que
+uma qualidade alta segundo essas métricas nem sempre indica que o resultado serve para o seu
+propósito, e vice-versa; avaliar a aceitabilidade do resultado dentro do pipeline da aplicação
+produziu até 20\% mais resultados válidos do que os limiares de qualidade conservadores
+normalmente usados.
+
+\section{Memórias aproximadas}
+\label{sec:axmem}
+
+Uma memória aproximada expõe os dados armazenados a erros ocasionais em troca de economia de
+energia ou ganho de desempenho~\cite{filho2022smartapprox}. Em memórias DRAM isso pode ser feito
+sem alterar o chip, apenas operando-o com parâmetros fora da margem de segurança especificada pelo
+fabricante, como a tensão de alimentação~\cite{chang2017voltage}, o intervalo de
+refresh~\cite{nguyen2018refresh} ou as latências de acesso~\cite{felzmann2020risk5}. Os erros
+resultantes aparecem como bit flips nos dados lidos, e a sua probabilidade depende do valor
+escolhido para o parâmetro, que funciona como um botão (knob) de
+aproximação~\cite{filho2022smartapprox}. O termo também é usado para outras estruturas, como as
+memórias endereçáveis por conteúdo que aceitam correspondências aproximadas, dentro de uma certa
+distância de Hamming, entre o padrão buscado e os dados armazenados~\cite{garzon2023cam}. Neste
+trabalho o foco é a DRAM.
+
+Nem todos os dados de uma aplicação toleram erros, mesmo em aplicações resilientes. Endereços de
+retorno, ponteiros e variáveis de controle são dados críticos, e um único bit flip neles pode
+desviar o fluxo de execução e interromper o programa sem produzir nenhum
+resultado~\cite{filho2020axram}. Por isso, uma memória aproximada precisa de uma interface que
+determine quais dados ficam expostos a erros, seja por meio de anotações do programador, seja
+protegendo de forma transparente regiões que costumam conter dados críticos, como a pilha do
+programa~\cite{filho2020axram, filho2022static}.
+
+\subsection{Parâmetros de operação da DRAM DDR3}
+\label{sec:ddr3}
+
+Uma DRAM DDR3 é organizada em bancos, cada um com uma matriz de linhas e colunas de células
+(Figura~\ref{fig:matriz}). Cada célula armazena um bit como carga em um capacitor, ligado à sua
+bitline por um transistor de acesso que é controlado pela wordline da linha. Para ler ou escrever,
+o controlador abre uma linha com o comando ACT, que ativa a wordline e copia a linha inteira para
+os amplificadores de sensibilidade do banco, executa leituras (RD) ou escritas (WR) nas colunas
+desejadas e fecha a linha com o comando PRE. Cada RD ou WR transfere um burst de 8 beats: em cada
+borda do clock, um beat leva um bit por pino de dados, de modo que um burst carrega 8 vezes a
+largura do barramento.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[font=\footnotesize, >=latex, line cap=round]
+  % Demais bancos, atrás do banco desenhado
+  \foreach \k in {3,2,1}
+    \draw[fill=white] (-1.4+0.2*\k,-0.1+0.2*\k) rectangle (6.1+0.2*\k,4.25+0.2*\k);
+  \node[anchor=south east] at (6.7,4.85) {8 bancos};
+  \draw[fill=white] (-1.4,-0.1) rectangle (6.1,4.25);
+
+  % Decodificador de linha
+  \draw (-1.25,1.35) rectangle (-0.25,4.1);
+  \node[rotate=90, align=center] at (-0.75,2.72) {decodificador\\de linha};
+  \draw[->] (-2.1,2.72) node[left]{linha} -- (-1.25,2.72);
+
+  % Matriz: wordlines, bitlines e células
+  \foreach \i in {0,...,5} {
+    \pgfmathsetmacro{\y}{1.6+0.45*\i}
+    \draw[black!35] (-0.25,\y) -- (4.8,\y);
+  }
+  \foreach \j in {0,...,7} {
+    \pgfmathsetmacro{\x}{0.3+0.6*\j}
+    \draw[black!35] (\x,1.15) -- (\x,4.1);
+  }
+  \draw[very thick] (-0.25,2.95) -- (4.8,2.95);
+  \foreach \i in {0,...,5} {
+    \foreach \j in {0,...,7} {
+      \pgfmathsetmacro{\x}{0.3+0.6*\j}
+      \pgfmathsetmacro{\y}{1.6+0.45*\i}
+      \ifnum\i=3
+        \draw[fill=black!70] (\x-0.1,\y-0.1) rectangle (\x+0.1,\y+0.1);
+      \else
+        \draw[fill=white] (\x-0.1,\y-0.1) rectangle (\x+0.1,\y+0.1);
+      \fi
+    }
+  }
+
+  % Amplificadores de sensibilidade (buffer de linha)
+  \draw[fill=black!8] (0,0.6) rectangle (4.8,1.15);
+  \node at (2.4,0.875) {amplificadores de sensibilidade};
+  \draw[->, thick] (5.2,2.95) -- node[right]{ACT} (5.2,0.875) -- (4.8,0.875);
+  \draw (4.8,2.95) -- (5.2,2.95);
+
+  % Decodificador de coluna
+  \draw (0,0.05) rectangle (4.8,0.5);
+  \node at (2.4,0.275) {decodificador de coluna};
+  \draw[->] (-2.1,0.275) node[left]{coluna} -- (0,0.275);
+  \draw[<->] (2.4,0.05) -- (2.4,-0.6) node[below]{dados (RD/WR)};
+
+  % Detalhe de uma célula
+  \draw[dashed, black!50] (4.6,3.95) -- (7.6,4.4);
+  \draw[dashed, black!50] (4.6,3.75) -- (7.6,1.5);
+  \begin{scope}[xshift=1.2cm]
+    \draw[dashed] (6.4,1.5) rectangle (10.3,4.4);
+    \draw (6.8,1.7) -- node[pos=0.17, sloped, below]{bitline} (6.8,4.3);
+    \draw (6.5,3.9) -- (10.1,3.9) node[pos=1, above left]{wordline};
+    \draw (7.6,3.15) -- (7.6,3.9);
+    \draw (7.3,3.15) -- (7.9,3.15);
+    \draw (6.8,2.8) -- (7.3,2.8) -- (7.3,3.0) -- (7.9,3.0) -- (7.9,2.8) -- (8.2,2.8) -- (8.2,2.42);
+    \node[anchor=west] at (7.95,3.2) {transistor};
+    \draw (8.0,2.42) -- (8.4,2.42);
+    \draw (8.0,2.27) -- (8.4,2.27);
+    \node[anchor=west] at (8.45,2.35) {capacitor};
+    \draw (8.2,2.27) -- (8.2,1.95);
+    \draw (8.05,1.95) -- (8.35,1.95);
+    \draw (8.1,1.87) -- (8.3,1.87);
+    \draw (8.15,1.79) -- (8.25,1.79);
+  \end{scope}
+\end{tikzpicture}
+\caption[Organização de um banco de DRAM]{Organização simplificada de um banco de DRAM. O
+comando ACT ativa a wordline de uma linha (em destaque) e copia o seu conteúdo para os
+amplificadores de sensibilidade, de onde as colunas são lidas ou escritas. À direita, uma célula:
+um transistor de acesso e um capacitor que armazena o bit.}
+\label{fig:matriz}
+\end{figure}
+
+O padrão JEDEC~\cite{jedec2012ddr3} define intervalos mínimos entre esses comandos, os
+chamados parâmetros de timing, ilustrados na Figura~\ref{fig:timings}. Os valores usados como
+referência neste trabalho são os do grau de velocidade DDR3-1066 da memória
+utilizada~\cite{micron2gbddr3}.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[font=\footnotesize, line cap=round]
+  \newcommand{\tick}[2]{%
+    \draw (#1,0) -- (#1,0.28);
+    \node[above, inner sep=1pt] at (#1,0.28) {\texttt{#2}};}
+  \tikzset{gap/.style={decorate, decoration={brace, mirror, amplitude=3pt}}}
+  \begin{scope}[yshift=2.55cm]
+    \draw (0,0) -- (7.2,0);
+    \tick{0}{ACT} \tick{2.2}{RD} \tick{4.4}{PRE} \tick{6.6}{ACT}
+    \draw[gap] (0,-0.12) -- (2.2,-0.12) node[midway, below=3pt] {tRCD};
+    \draw[gap] (2.2,-0.12) -- (4.4,-0.12) node[midway, below=3pt] {tRTP};
+    \draw[gap] (4.4,-0.12) -- (6.6,-0.12) node[midway, below=3pt] {tRP};
+    \draw[decorate, decoration={brace, amplitude=3pt}] (0,0.85) -- (4.4,0.85)
+      node[midway, above=3pt] {tRAS};
+    \node[anchor=west] at (-1.65,0.15) {leitura};
+  \end{scope}
+  \begin{scope}[yshift=0cm]
+    \draw (0,0) -- (7.6,0);
+    \tick{0}{ACT} \tick{2.2}{WR}
+    \draw[fill=black!12] (3.15,-0.18) rectangle (4.55,0.18);
+    \node at (3.85,0) {dados};
+    \tick{6.0}{PRE}
+    \draw[gap] (0,-0.12) -- (2.2,-0.12) node[midway, below=3pt] {tRCD};
+    \draw[gap] (4.55,-0.12) -- (6.0,-0.12) node[midway, below=3pt] {tWR};
+    \draw[dashed] (4.55,0.45) -- (4.55,0.95);
+    \node[anchor=west] at (4.65,0.7) {tWTR, se o próximo comando for RD};
+    \node[anchor=west] at (-1.65,0.15) {escrita};
+  \end{scope}
+\end{tikzpicture}\\[1.1em]
+\begin{tikzpicture}[font=\footnotesize, line cap=round]
+  \newcommand{\tick}[2]{%
+    \draw (#1,0) -- (#1,0.28);
+    \node[above, inner sep=1pt] at (#1,0.28) {\texttt{#2}};}
+  \tikzset{gap/.style={decorate, decoration={brace, mirror, amplitude=3pt}}}
+  \draw (0,0) -- (7.4,0);
+  \tick{0}{REF} \tick{2.6}{ACT} \tick{5.2}{REF}
+  \draw[gap] (0,-0.12) -- (2.6,-0.12) node[midway, below=3pt] {tRFC};
+  \draw[decorate, decoration={brace, amplitude=3pt}] (0,0.85) -- (5.2,0.85)
+    node[midway, above=3pt] {tREFI};
+  \node[anchor=west] at (-1.65,0.15) {refresh};
+\end{tikzpicture}
+\caption[Intervalos entre comandos DDR3 variados neste trabalho]{Intervalos entre comandos DDR3
+variados neste trabalho. ACT abre uma linha, PRE a fecha e REF faz o refresh de uma linha em cada
+banco.}
+\label{fig:timings}
+\end{figure}
+
+O tRCD (\SI{13.75}{\nano\second}) é o tempo entre ACT e o primeiro RD ou WR, necessário para que
+os amplificadores de sensibilidade estabilizem. O tRAS (\SI{35}{\nano\second}) é o tempo mínimo
+em que a linha deve ficar aberta, já que a leitura de uma DRAM é destrutiva e o conteúdo das
+células é restaurado enquanto a linha está aberta. O tRP (\SI{13.75}{\nano\second}) é o tempo
+para as bitlines voltarem à tensão de pré-carga depois de um PRE. O tRTP
+(\SI{7.5}{\nano\second}) separa um RD do PRE seguinte, e o tWR (\SI{15}{\nano\second}) e o tWTR
+(\SI{7.5}{\nano\second}) são contados a partir do fim dos dados de uma escrita, até o PRE e até o
+próximo RD, respectivamente. O tRFC (\SI{160}{\nano\second} para um chip de
+\SI{2}{\giga\bit}) é a duração de um comando REF, durante a qual nenhum outro comando é aceito.
+
+O tREFI (\SI{7.8}{\micro\second}) tem um papel diferente dos demais: ele é o intervalo médio
+entre dois comandos REF. Como a carga dos capacitores vaza com o tempo, cada linha precisa ser
+lida e reescrita periodicamente, e o chip precisa de 8192 comandos REF para cobrir todas as suas
+linhas, o que dá \SI{64}{\milli\second} entre dois refreshes da mesma linha. O tempo de retenção,
+porém, varia muito de uma célula para outra: o intervalo padrão é determinado por uma pequena
+população de células fracas, enquanto a maior parte das células retém os dados por segundos à
+temperatura ambiente~\cite{chang2017voltage, liu2013retention}. Além disso, a retenção cai
+rapidamente com a temperatura, e algumas células alternam entre tempos de retenção diferentes de
+uma medição para outra (variable retention time), de modo que um único teste não encontra todas
+as células fracas~\cite{liu2013retention}. Se a carga representa 1 ou 0 depende da célula: em
+uma true cell a carga armazena um 1, e o vazamento transforma 1 em 0; em uma anti cell ocorre o
+contrário~\cite{liu2013retention}.
+
+Por fim, o padrão DDR3 permite configurar, no registrador de modo MR1, a terminação no próprio
+chip (on-die termination, ODT) das linhas de dados, com resistência RTT\_NOM de
+\SI{40}{\ohm}, \SI{60}{\ohm} ou \SI{120}{\ohm} (ou desativada), e a impedância do driver de
+saída (DIC), de \SI{40}{\ohm} ou \SI{34}{\ohm}~\cite{jedec2012ddr3}. Uma terminação de
+resistência mais alta consome menos corrente, mas amortece menos as reflexões no barramento. O
+padrão também define o modo de self-refresh, em que o controlador para de enviar comandos e a
+própria DRAM faz o refresh a partir de um temporizador interno, e o partial array self-refresh
+(PASR, no registrador MR2), que restringe esse refresh interno a uma parte dos bancos, perdendo
+os dados dos bancos excluídos.
+
+\section{Trabalhos relacionados}
+\label{sec:relacionados}
+
+Chang et~al.~\cite{chang2017voltage} caracterizaram experimentalmente 124 chips DDR3L de três
+fabricantes operando com tensão reduzida, usando uma plataforma de testes baseada em FPGA. Abaixo
+de uma tensão mínima, que varia entre fabricantes, surgem bit flips cuja quantidade cresce
+exponencialmente com a redução da tensão, e esses erros desaparecem se as latências de ativação,
+restauração e pré-carga (tRCD, tRAS e tRP) forem aumentadas. Com poucos erros, eles se concentram
+em certas linhas ou bancos do chip. Os autores também mediram a retenção sem refresh: todos os
+módulos retiveram os dados por pelo menos \SI{256}{\milli\second}, quatro vezes o valor padrão,
+e mesmo com \SI{2048}{\milli\second} apenas algumas dezenas de células, entre bilhões, falharam a
+\SI{20}{\celsius}. Com base nisso, o mecanismo Voltron proposto por eles reduz a energia da DRAM
+em 10,5\% com perda de desempenho de 1,8\%.
+
+Nguyen et~al.~\cite{nguyen2018refresh} propõem uma arquitetura de memória aproximada para redes
+neurais profundas que reduz o refresh rate. Os pesos são armazenados de forma transposta e
+ordenados pela significância dos bits, de forma que as linhas com os bits mais significativos
+recebem refresh na taxa normal e as demais com um período mais longo. Em simulação, a potência de
+refresh caiu 69,68\% com perda de acurácia desprezível nas redes GoogLeNet e VGG-16.
+
+O grupo de Felzmann, Fabrício Filho e Wanner estudou como integrar memórias aproximadas a
+sistemas reais. O Risk-5~\cite{felzmann2020risk5} estende a arquitetura RISC-V com registradores
+de controle para unidades aproximadas, entre elas um controlador de DRAM que reduz a tensão de
+cada banco de forma independente; em simulação, a memória aproximada economizou em média 22,4\%
+da energia da memória mantendo 90\% de qualidade. O AxRAM~\cite{filho2020axram} protege
+transparentemente a pilha do programa e corrige ponteiros fora dos limites da aplicação,
+reduzindo em 51\% as interrupções de execução em relação a uma memória aproximada sem proteção;
+com 95\% de qualidade média, ele consome metade da energia dinâmica de uma memória exata. A
+alocação estática protegida~\cite{filho2022static} expõe a erros apenas os dados alocados
+dinamicamente (o heap), com economia de até 20\% de energia. O SmartApprox~\cite{filho2022smartapprox}
+usa aprendizado de máquina sobre contadores de execução de 26 aplicações para escolher o nível de
+aproximação de uma nova aplicação sem precisar de métricas de qualidade, obtendo até 36\% de
+economia de energia com resultados aceitáveis.
+
+Esses trabalhos de integração são avaliados em simulação e precisam de um modelo de erro da
+memória. No Risk-5 e no SmartApprox, as taxas de erro em função da tensão vêm dos dados de Chang
+et~al.~\cite{chang2017voltage}, e os erros são injetados como bit flips em posições aleatórias e
+uniformes~\cite{felzmann2020risk5, filho2022smartapprox}. O AxRAM usa um modelo semelhante, com
+um único bit flip aleatório por palavra, e argumenta que esse modelo é suficiente para estudos de
+resiliência~\cite{filho2020axram}. Medir o comportamento real dos erros de uma DRAM em função dos
+parâmetros do controlador permite verificar se esse modelo é adequado e estender os dados
+disponíveis para knobs além da tensão, como o intervalo de refresh. Para isso, um controlador de
+código aberto, como o UberDDR3~\cite{uberddr3} ou o UberDDR4~\cite{uberddr4}, oferece acesso a
+todos os parâmetros, o que um controlador comercial fechado não permite.
+
+\chapter{Objetivos}
+\label{cap:objetivos}
+
+O objetivo geral deste trabalho é caracterizar a taxa de erro e o comportamento dos erros de
+leitura de uma memória DDR3 quando os parâmetros de um controlador DDR3 são ajustados em direção a
+um menor consumo de energia. Esse objetivo se desdobra nos seguintes objetivos específicos:
+
+\begin{itemize}
+  \item construir um aparato experimental reprodutível, baseado apenas em ferramentas de código
+        aberto, no qual cada parâmetro do controlador possa ser alterado e cada bit errado seja
+        registrado com a sua posição física (linha, banco, coluna, pino de dados e beat do
+        burst);
+  \item medir a ocorrência de erros ao variar o intervalo de refresh, os tempos mínimos entre
+        comandos, a frequência do barramento, a terminação no chip, a impedância do driver de
+        saída e o modo de self-refresh;
+  \item caracterizar os erros encontrados quanto à quantidade, à repetibilidade das células
+        afetadas, à posição dentro da palavra e ao sentido da inversão, e comparar esse
+        comportamento com o modelo de bit flips uniformes usado em trabalhos anteriores.
+\end{itemize}
+
+A medição da potência consumida pela memória está fora do escopo deste trabalho. A relação entre
+cada parâmetro e o consumo de energia é discutida a partir do funcionamento da DRAM, e a
+quantificação dessa economia fica como trabalho futuro.
+
+\chapter{Metodologia}
+\label{cap:metodologia}
+
+A Figura~\ref{fig:aparato} mostra uma visão geral do aparato experimental, descrito em detalhes
+nas seções a seguir.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[font=\footnotesize, >=latex,
+  blk/.style={draw, rounded corners=2pt, align=center, minimum height=0.9cm, inner sep=4pt},
+  grp/.style={draw, dashed, rounded corners=3pt, inner sep=6pt}]
+  \node[blk] (cpu)  at (0,0)    {VexRiscv\\(RV32IM)};
+  \node[blk] (rom)  at (0,-1.5) {ROM com o\\firmware Rust};
+  \node[blk] (bus)  at (3.2,-0.75) {barramento\\Wishbone};
+  \node[blk] (uart) at (3.2,-2.3) {UART};
+  \node[blk] (ctl)  at (6.9,-0.75) {UberDDR3\\(4:1)};
+  \node[blk] (dram) at (11.1,-0.75) {DDR3\\MT41K128M16};
+  \draw[<->] (cpu) -- (bus);
+  \draw[<->] (rom) -- (bus);
+  \draw[<->] (bus) -- (uart);
+  \draw[<->] (bus) -- node[above]{128 bits} (ctl);
+  \draw[<->] (ctl) -- node[above, pos=0.62]{16 bits} (dram);
+  \node[grp, fit=(cpu)(rom)(bus)(uart)(ctl), label={[font=\footnotesize]above:FPGA XC7A100T (Arty A7-100T)}] (fpga) {};
+  \node[blk] (host) at (3.2,-4.3) {computador (Nix):\\síntese, \code{sweep.py}, \code{collect\_data.py}};
+  \draw[->] (host.east) -| node[pos=0.75, right]{bitstream (JTAG)} (ctl |- fpga.south);
+  \draw[->] (uart) -- node[right]{log de teste} (host);
+\end{tikzpicture}
+\caption{Visão geral do aparato experimental.}
+\label{fig:aparato}
+\end{figure}
+
+\section{Hardware}
+\label{sec:hardware}
+
+A placa utilizada é uma Digilent Arty A7-100T~\cite{digilent2019arty}, com uma FPGA Xilinx
+XC7A100T e um chip de memória DDR3 Micron MT41K128M16~\cite{micron2gbddr3} de
+\SI{256}{\mebi\byte}, ligado por um barramento de 16 bits e organizado em 8 bancos de 16384
+linhas por 1024 colunas. A placa ficou à temperatura ambiente durante todos os experimentos, e a
+temperatura não foi controlada nem registrada.
+
+\section{Ambiente de desenvolvimento com Nix}
+\label{sec:nix}
+
+Todas as ferramentas usadas no trabalho são fornecidas por um flake do Nix~\cite{dolstra2004nix},
+um gerenciador de pacotes funcional em que cada pacote é descrito por uma expressão que fixa
+exatamente as suas dependências. O arquivo \code{flake.lock} registra a revisão de cada entrada
+(o nixpkgs, o toolchain openXC7, os pacotes do LiteX e o overlay do Rust), e o comando
+\code{nix develop} abre um ambiente com o LiteX e as suas dependências Python, o compilador Rust
+para o alvo \code{riscv32im-unknown-none-elf}, o yosys, o nextpnr-xilinx com a base de dados do
+dispositivo, o prjxray, o openFPGALoader e o TeX Live usado para compilar este texto. Dessa
+maneira, qualquer pessoa com o Nix instalado obtém as mesmas versões das ferramentas, tanto em
+máquinas x86-64 quanto em máquinas ARM de 64 bits (aarch64). Fixar as versões foi necessário na
+prática: o yosys mais recente do nixpkgs, por exemplo, gera células do tipo \code{\$scopeinfo}
+que a versão do nextpnr-xilinx usada pelo openXC7 não reconhece, e por isso o yosys é tirado do
+mesmo nixpkgs fixado pelo openXC7.
+
+\section{Fluxo de síntese de código aberto}
+\label{sec:openxc7}
+
+O bitstream é gerado sem as ferramentas proprietárias da Xilinx, usando o fluxo
+openXC7~\cite{openxc7}: o yosys faz a síntese lógica, o nextpnr-xilinx faz o posicionamento e o
+roteamento, as ferramentas do projeto prjxray convertem o resultado no formato de bitstream da
+família 7 e o openFPGALoader carrega o bitstream na FPGA pela interface JTAG da placa. Cada
+configuração leva cerca de três minutos para ser sintetizada.
+
+Esse fluxo ainda tem limitações. Uma ROM mapeada em blocos de RAM de 36\,Kb inicializados teve
+o conteúdo corrompido, e por isso a ROM foi fixada em \SI{24}{\kibi\byte}, que é mapeada em blocos
+de 18\,Kb. Além disso, o nextpnr-xilinx estima o clock máximo do processador entre 65 e
+\SI{85}{\mega\hertz}, dependendo da semente, em torno dos \SI{83.33}{\mega\hertz} usados; como a
+configuração de referência passou em todos os testes, isso não introduziu erros na prática.
+
+\section{Sistema-em-chip}
+\label{sec:soc}
+
+O sistema-em-chip é descrito com o LiteX~\cite{kermarrec2020litex}, um framework em Python para
+construção de SoCs em FPGA. Ele contém:
+\begin{itemize}
+  \item um processador VexRiscv~\cite{vexriscv} na variante ``lite'' (RV32IM, com cache de
+        instruções e sem cache de dados), de forma que todo load e store do teste chega ao
+        controlador de memória;
+  \item \SI{8}{\kibi\byte} de SRAM interna para a pilha e os dados do firmware e a ROM com o
+        firmware de teste;
+  \item o controlador UberDDR3, ligado ao barramento Wishbone do sistema por um adaptador de 32
+        para 128 bits e mapeado no endereço \code{0x40000000};
+  \item uma UART a \SI{115200}{baud} e um timeout de barramento de 4096 ciclos, para que um
+        acesso que o controlador nunca responde seja abortado e contado, em vez de travar o
+        processador.
+\end{itemize}
+
+Na configuração de referência, o clock da DDR3 é \SI{333.33}{\mega\hertz}, e o controlador e o
+processador operam a \SI{83.33}{\mega\hertz}. O controlador usa os tempos do grau DDR3-1066 e o
+tRFC de \SI{160}{\nano\second} de um chip de \SI{2}{\giga\bit}. A referência de
+\SI{200}{\mega\hertz} exigida pela calibração dos atrasos de entrada limita os clocks de DDR3
+possíveis a 300, 320, 333,33, 350 e \SI{400}{\mega\hertz}.
+
+O UberDDR3 divide o endereço de um acesso de 128 bits em linha, banco e coluna, nessa ordem a
+partir do bit mais significativo. Do ponto de vista do processador, os bits 3 a 0 do endereço
+selecionam o byte dentro do acesso, os bits 10 a 4 a coluna, os bits 13 a 11 o banco e os bits 27
+a 14 a linha. Os testes usam os primeiros \SI{16}{\mebi\byte} da memória, que correspondem às
+linhas 0 a 1023 de todos os bancos, ou um dezesseis avos do chip. Cada acesso é visto pelo
+processador como quatro palavras de 32 bits consecutivas; o bit $b$ da palavra $w$ é o bit
+$k = 32w + b$ do acesso, que trafega no pino de dados $k \bmod 16$ durante o beat
+$\lfloor k/16 \rfloor$ do burst.
+
+\section{O controlador UberDDR3 e as suas modificações}
+\label{sec:uberddr3}
+
+O UberDDR3~\cite{uberddr3} é um controlador DDR3 de código aberto, escrito em Verilog, para FPGAs
+Xilinx da família 7. Ele é um controlador 4:1: a sua lógica opera a um quarto do clock da DDR3 e
+transfere 128 bits (8 beats em 16 pinos) por acesso. A \SI{333}{\mega\hertz}, um ciclo do
+controlador dura \SI{12}{\nano\second}, mas cada ciclo gera quatro slots de comando, um por ciclo
+da DDR3 (\SI{3}{\nano\second}), que são serializados pela FPGA.
+
+Vários parâmetros que eram constantes internas do controlador (tREFI, tRFC, tWR, tWTR, tRTP e
+PASR) foram transformados em parâmetros do módulo principal, \code{ddr3\_top}. O valor $-1$
+mantém o valor derivado original, de modo que uma síntese sem alterações se comporta como o
+controlador original. O tRCD, o tRP e o tRAS já eram parâmetros, mas só têm efeito quando o grau
+de velocidade é configurado como zero, e as configurações que os alteram fazem isso.
+
+\subsection{Aplicação dos tempos entre comandos}
+
+A leitura do código RTL mostra que os parâmetros de timing são aplicados por dois caminhos
+diferentes. O tRCD, o tRP, o tRAS, o tRTP, o tWR e o tWTR são arredondados para ciclos da DDR3 e
+posicionados nos slots de comando. Como os slots de cada comando são fixos (a
+\SI{333}{\mega\hertz}, RD e WR no slot 3, ACT no slot 2 e PRE no slot 0), existe um piso: dois
+comandos em ciclos diferentes do controlador nunca ficam mais próximos do que a distância entre os
+seus slots. A Tabela~\ref{tab:spacing} reproduz essa aritmética. Ela mostra que valores de tRCD e
+tRP entre 0 e \SI{9}{\nano\second} não encurtam o espaçamento real, que já está no piso e acima
+dos \SI{13.75}{\nano\second} da folha de dados. Apenas o tRAS, o tWR, o tWTR e o tRTP iguais a
+zero realmente aproximam os comandos. Esses valores foram calculados a partir do RTL e não foram
+confirmados em simulação.
+
+\begin{table}[htb]
+\centering
+\caption[Espaçamento entre comandos a \SI{333}{\mega\hertz} segundo o RTL]{Espaçamento entre
+comandos em ciclos da DDR3 (em ns, entre parênteses) a \SI{333}{\mega\hertz}, calculado a partir
+do RTL do controlador. Valores em negrito são menores que os da configuração de referência.}
+\label{tab:spacing}
+\small\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccc}
+\toprule
+Configuração & ACT$\to$RD & PRE$\to$ACT & ACT$\to$PRE & RD$\to$PRE & WR$\to$RD & WR$\to$PRE \\
+\midrule
+referência            & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & 17 (51) \\
+tRCD = 0 ou 3\,ns     & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & 17 (51) \\
+tRCD = 6\,ns          & 6 (18) & 5 (15) & 15 (45) & 5 (15) & 16 (48) & 17 (51) \\
+tRCD = 9\,ns          & 7 (21) & 6 (18) & 14 (42) & 7 (21) & 16 (48) & 15 (45) \\
+tRP = 0 a 9\,ns       & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & 17 (51) \\
+tRAS = 0              & 5 (15) & 6 (18) & \textbf{2 (6)}  & 5 (15) & 16 (48) & 17 (51) \\
+tWR = 0               & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & \textbf{9 (27)} \\
+tWTR = 0              & 5 (15) & 6 (18) & 14 (42) & 5 (15) & \textbf{12 (36)} & 17 (51) \\
+tRTP = 0              & 5 (15) & 6 (18) & 14 (42) & \textbf{1 (3)} & 16 (48) & 17 (51) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O segundo caminho é a sequência de inicialização e de refresh, implementada como uma pequena ROM
+de instruções. Cada instrução contém um comando e uma espera em ciclos inteiros do controlador,
+e uma espera igual a zero significa nenhuma espera. O tRP das pré-cargas antes do refresh, o tRFC
+depois de cada REF e o tREFI passam por esse caminho. O campo de espera da ROM tem 19 bits, mas o
+contador em que ele é carregado só tem a largura necessária para a maior espera da inicialização
+(\SI{500}{\micro\second}, ou \num{41667} ciclos), ou seja, 16 bits. Uma espera maior é truncada
+silenciosamente para os seus 16 bits menos significativos, o que limita o tREFI a cerca de
+\SI{786}{\micro\second}.
+
+\subsection{Escala do intervalo de refresh e self-refresh}
+
+Para contornar esse limite, foi adicionado o parâmetro \code{REFI\_SCALE}, que repete a espera
+do tREFI $N$ vezes. Como a DDR3 percorre todas as linhas a cada 8192 comandos REF, o intervalo
+entre dois refreshes da mesma linha passa a ser
+\[
+  8192 \times \SI{7.8}{\micro\second} \times N = \SI{64}{\milli\second} \times N.
+\]
+
+O parâmetro de self-refresh original do controlador mantém a requisição de self-refresh por no
+máximo 256 ciclos (menos de \SI{4}{\micro\second}), o que é curto demais para afetar a retenção.
+As configurações de self-refresh testadas ativam a requisição depois de 1024 ciclos sem acessos e
+a mantêm até o próximo acesso à DRAM, de modo que o período ocioso do teste de retenção é passado
+em self-refresh. O controlador configura o auto self-refresh (ASR) no MR2 e não oferece nenhum
+bit de estado indicando que a DRAM de fato entrou em self-refresh.
+
+\section{Firmware de teste}
+\label{sec:firmware}
+
+O teste de memória da BIOS do LiteX para no primeiro erro e testa apenas \SI{2}{\mebi\byte}, o
+que não serve para contar e localizar erros. Por isso, ele foi substituído por um firmware
+bare-metal escrito em Rust, sem nenhuma dependência externa. Um script de build lê o arquivo
+\code{csr.csv} gerado pelo LiteX e produz os endereços dos registradores do SoC e o script de
+ligação, de modo que o firmware acompanha automaticamente qualquer mudança no mapa de memória.
+Ao iniciar, o firmware espera a calibração do controlador e executa um teste do barramento de
+dados, um teste do barramento de endereços e sete testes de preenchimento da região inteira
+(escrever tudo e depois ler tudo de volta), com os padrões: todos os bits em zero, todos em um,
+tabuleiro de xadrez, tabuleiro invertido, o próprio endereço, o endereço invertido e dados
+pseudoaleatórios. O preenchimento pseudoaleatório leva cerca de \SI{20}{\second} entre escrita
+e leitura. Um comando no console executa também um teste de retenção, que preenche a região com
+uns, zeros e dados aleatórios, deixa a memória ociosa pelo tempo pedido e então lê os dados de
+volta.
+
+Cada palavra divergente é reportada com o valor esperado e o lido, a linha, o banco e a coluna,
+e cada bit invertido com o seu pino de dados, o seu beat e o sentido da inversão. Uma leitura
+que termina em timeout de barramento é contada como timeout, e não como erro de dados. Os totais
+contam todos os erros, mas apenas as primeiras 256 linhas de erro de cada passada são impressas.
+
+\section{Procedimento experimental}
+\label{sec:procedimento}
+
+Cada configuração é um bitstream diferente. O script \code{sweep.py} sintetiza o bitstream,
+carrega-o na FPGA e grava a saída da UART, e o script \code{collect\_data.py} converte todas as
+capturas em tabelas CSV (uma linha por execução, uma por padrão de teste e uma por bit invertido).
+Todas as execuções rodaram o conjunto de testes completo, e as configurações em que se esperava
+alguma perda de retenção foram executadas novamente com o teste de retenção de
+\SI{10}{\second} sobre \SI{16}{\mebi\byte}. Foram testadas 35 configurações, cada uma executada
+uma única vez, divididas nos seguintes grupos: intervalo de refresh (com $N$ de 10 a 3000),
+tempos entre comandos, frequência do clock da DDR3, terminação e impedância do driver e
+self-refresh com PASR. A lista completa está no Apêndice~\ref{ap:configs}.
+
+\chapter{Resultados}
+\label{cap:resultados}
+
+A configuração de referência (\SI{333}{\mega\hertz}, tempos DDR3-1066, terminação e driver
+padrão) passou no conjunto de testes completo sem nenhum erro e sem nenhum timeout. As seções a
+seguir apresentam os desvios em relação a ela, um grupo de parâmetros por vez.
+
+\section{Tempos entre comandos e frequência}
+\label{sec:res-timing}
+
+\begin{table}[htb]
+\centering
+\caption[Resultados para tempos entre comandos e clock reduzidos]{Resultados para tempos entre
+comandos e clock reduzidos, no conjunto de testes de \SI{16}{\mebi\byte}. Um timeout de
+calibração significa que o controlador nunca terminou a inicialização; todos os acessos
+seguintes terminaram em timeout e nenhum erro de dados foi contado.}
+\label{tab:timing}
+\begin{tabular}{ll}
+\toprule
+Configuração & Resultado \\
+\midrule
+tRCD = 0 a \SI{9}{\nano\second}; tRP = 3 a \SI{9}{\nano\second}; tRAS = 0 & passou \\
+tWR = tWTR = tRTP = 0; tRFC = \SI{90}{\nano\second} & passou \\
+tREFI = \SI{2}{\milli\second}$^{*}$, conjunto e retenção de \SI{10}{\second} & passou \\
+tRP = 0; tRCD = tRP = 0; tRCD = tRP = tRAS = 0  & timeout de calibração \\
+tRFC = 0 ou \SI{30}{\nano\second}                & timeout de calibração \\
+clock da DDR3 de 300 ou \SI{350}{\mega\hertz}     & passou \\
+\SI{350}{\mega\hertz}, tRCD = tRAS = tWR = tWTR = tRTP = 0 & passou \\
+clock da DDR3 de \SI{400}{\mega\hertz}            & passou (timing não fechado) \\
+\bottomrule
+\multicolumn{2}{l}{\footnotesize $^{*}$Truncado pelo controlador para cerca de
+\SI{427}{\micro\second}.}
+\end{tabular}
+\end{table}
+
+Nenhuma redução dos tempos entre comandos produziu erro de dados (Tabela~\ref{tab:timing}). No
+caso do tRCD e do tRP, o piso imposto pelos slots de comando (Tabela~\ref{tab:spacing}) mantém o
+espaçamento real acima do valor da folha de dados, de modo que esses resultados não dizem nada
+sobre a DRAM. Já o tRAS, o tWR, o tWTR e o tRTP iguais a zero realmente aproximaram os comandos, e
+a DRAM continuou retornando os dados corretos, à temperatura ambiente e com o padrão de acesso do
+teste. Não foi verificado se o acesso sequencial do teste chega a produzir as sequências
+ACT$\to$PRE ou WR$\to$PRE com o espaçamento mínimo.
+
+As configurações que impediram a calibração alteram tempos usados pela sequência de inicialização
+e refresh (tRP e tRFC). Nesses casos a memória simplesmente não responde, com \num{8261} timeouts
+de barramento e nenhum erro de dados; o mecanismo exato dentro do controlador não foi isolado.
+
+O tREFI de \SI{2}{\milli\second} não faz o que o nome indica. Esse valor corresponde a
+\num{166667} ciclos do controlador, que o contador de 16 bits (Seção~\ref{sec:uberddr3}) trunca
+para \num{35595} ciclos, cerca de \SI{427}{\micro\second}. Cada linha recebe então refresh a cada
+\SI{3.5}{\second}, entre a execução sem erros com $N = 30$ (\SI{1.9}{\second}) e a primeira falha
+com $N = 100$ (\SI{6.4}{\second}) descritas na Seção~\ref{sec:res-refresh}, o que é coerente com
+o resultado limpo dessa configuração.
+
+A \SI{400}{\mega\hertz}, o bitstream passou nos testes, mas o nextpnr-xilinx estima o clock do
+controlador em \SI{92}{\mega\hertz}, abaixo dos \SI{100}{\mega\hertz} pedidos, e uma síntese
+anterior da mesma configuração não calibrou; esse ponto de operação não é confiável. Já o clock
+de \SI{300}{\mega\hertz}, o mais baixo permitido pela PLL, passou nos testes, e essa é a direção
+que reduz a potência dinâmica.
+
+\section{Intervalo de refresh}
+\label{sec:res-refresh}
+
+\begin{table}[htb]
+\centering
+\caption[Erros em função do intervalo de refresh]{Erros em função do intervalo de refresh. O
+conjunto de testes lê cerca de 29,4 milhões de palavras; o teste de retenção preenche a memória
+com uns, zeros e dados aleatórios, espera \SI{10}{\second} e lê 12,6 milhões de palavras. Todos os
+erros foram de um único bit, e nenhuma execução teve timeout.}
+\label{tab:refresh}
+\begin{tabular}{rrrrrrr}
+\toprule
+& & \multicolumn{2}{c}{Conjunto de testes} & \multicolumn{3}{c}{Retenção} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-7}
+$N$ & Refresh da linha & erros & $1\to0$ / $0\to1$ & uns & zeros & aleatório \\
+\midrule
+1    & \SI{64}{\milli\second} & 0   & 0 / 0    & -- & --  & -- \\
+10   & \SI{0.64}{\second}     & 0   & 0 / 0    & 0  & 0   & 0 \\
+30   & \SI{1.9}{\second}      & 0   & 0 / 0    & 0  & 0   & 0 \\
+$\approx$55$^{*}$ & \SI{3.5}{\second} & 0 & 0 / 0 & 0  & 0   & 0 \\
+100  & \SI{6.4}{\second}      & 1   & 1 / 0    & 0  & 0   & 2 \\
+300  & \SI{19}{\second}       & 23  & 18 / 5   & 7  & 4   & 32 \\
+1000 & \SI{64}{\second}       & 100 & 73 / 27  & 36 & 110 & 331 \\
+3000 & \SI{192}{\second}      & 56  & 43 / 13  & 44 & 24  & 268 \\
+\bottomrule
+\multicolumn{7}{l}{\footnotesize $^{*}$Configuração com tREFI = \SI{2}{\milli\second},
+truncado para \SI{427}{\micro\second}.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.75\textwidth, height=6cm,
+  xmode=log, ymode=log,
+  xlabel={Multiplicador do intervalo de refresh $N$},
+  ylabel={Bits invertidos},
+  xtick={100,300,1000,3000}, xticklabels={100,300,1000,3000},
+  legend pos=north west, grid=major,
+]
+\addplot+[mark=*] coordinates {(100,1) (300,23) (1000,100) (3000,56)};
+\addlegendentry{conjunto de testes}
+\addplot+[mark=square*] coordinates {(100,2) (300,43) (1000,477) (3000,336)};
+\addlegendentry{retenção (\SI{10}{\second} ociosa)}
+\end{axis}
+\end{tikzpicture}
+\caption[Bits invertidos em função do intervalo de refresh]{Bits invertidos em função do
+intervalo de refresh. As execuções sem erros ($N \le 30$) não aparecem no eixo logarítmico.}
+\label{fig:refresh}
+\end{figure}
+
+O intervalo de refresh tem uma margem larga nesse chip. Com $N = 30$, ou seja, cada linha
+recebendo refresh a cada \SI{1.9}{\second}, não houve nenhum erro, e os primeiros erros aparecem
+com $N = 100$, quando o intervalo chega a \SI{6.4}{\second} (Tabela~\ref{tab:refresh} e
+Figura~\ref{fig:refresh}). Esse resultado é coerente com o de Chang
+et~al.~\cite{chang2017voltage}, que observaram poucas dezenas de células fracas com
+\SI{2}{\second} sem refresh. Todos os erros foram inversões de um único bit, e a calibração nunca
+foi afetada. No conjunto de testes, os erros só apareceram no preenchimento pseudoaleatório, que é
+o teste mais longo e, portanto, o que deixa os dados mais tempo sem acesso.
+
+Com $N = 3000$ houve menos erros do que com $N = 1000$. Quando o intervalo de refresh passa a ser
+maior que a duração do próprio teste (cerca de \SI{20}{\second} para o preenchimento aleatório), a
+memória praticamente não recebe refresh durante o teste, e a quantidade de erros passa a ser
+determinada pelo tempo em que o teste deixa os dados parados, e não mais por $N$. A diferença
+entre as duas execuções está dentro da variação esperada para uma execução única.
+
+\section{Estrutura dos erros de refresh}
+\label{sec:res-estrutura}
+
+Os erros de refresh são poucos o suficiente para que todos os do conjunto de testes tenham sido
+impressos (180 nas execuções com $N$ de 100 a 3000). O teste de retenção imprimiu apenas os seus
+primeiros 256 erros, então as análises desta seção usam os erros do conjunto de testes, salvo
+indicação contrária.
+
+Cada bit com falha foi identificado pelo seu endereço e pela sua posição na palavra. As 23 células
+que falharam com $N = 300$ também falharam com $N = 1000$ e com $N = 3000$; as 56 células da
+execução com $N = 3000$ estão entre as 100 da execução com $N = 1000$; e a única célula que falhou
+com $N = 100$ está em todas elas. No mesmo bitstream, 11 das 23 células que falharam no conjunto
+de testes com $N = 300$ falharam novamente no teste de retenção seguinte, enquanto uma escolha
+aleatória entre as \num{4194304} palavras testadas daria uma sobreposição esperada muito menor
+que 0,01. Os erros vêm, portanto, de uma população fixa de células fracas, e um intervalo de
+refresh mais longo revela uma parte maior dela. A contagem não monotônica entre $N = 1000$ e
+$N = 3000$ indica que uma célula perto do seu limite pode falhar em uma execução e não falhar na
+seguinte, o que é coerente com o variable retention time observado em DRAMs
+comerciais~\cite{liu2013retention}.
+
+\begin{table}[htb]
+\centering
+\caption[Uniformidade da posição do bit invertido]{Uniformidade da posição do bit invertido no
+conjunto de testes. Cada valor é o $p$ de um teste $\chi^2$ contra contagens iguais em todas as
+categorias; valores pequenos indicariam uma posição preferida.}
+\label{tab:position}
+\begin{tabular}{lrrrrr}
+\toprule
+$N$ & Erros & Bit (0 a 31) & Palavra (0 a 3) & Pino (0 a 15) & Beat (0 a 7) \\
+\midrule
+300  & 23  & 0,93 & 0,84 & 0,54 & 0,88 \\
+1000 & 100 & 0,88 & 0,63 & 0,89 & 0,80 \\
+3000 & 56  & 0,97 & 0,61 & 0,68 & 0,78 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nenhuma posição de bit, pino de dados, beat do burst ou palavra do acesso é favorecida
+(Tabela~\ref{tab:position}). Com $N = 1000$, os 100 bits invertidos cobrem 70 das 128 posições de
+um acesso, nenhuma mais de três vezes, e nenhum acesso teve mais de um bit invertido. A execução
+com $N = 300$ tem poucos erros para que o teste tenha poder estatístico, e a de $N = 1000$ é a
+mais informativa. A distribuição por banco é compatível com a uniforme com $N = 300$ e
+$N = 1000$ ($p = 0{,}10$ e $0{,}08$) e levemente concentrada nos bancos 0 e 1 com $N = 3000$
+($p = 0{,}012$). As linhas com falha não são vizinhas umas das outras, e as colunas também são
+uniformes ($p = 0{,}73$ e $0{,}42$ com $N = 1000$ e $3000$).
+
+O sentido da inversão, por outro lado, é determinado pela linha. Toda inversão nas linhas 0 a 511
+foi de 1 para 0, e toda inversão nas linhas 512 a 1023 foi de 0 para 1, sem exceção em nenhuma
+execução ou fase. Os preenchimentos com uns e com zeros do teste de retenção confirmam isso: um
+preenchimento só com uns só perde bits na metade inferior, e um só com zeros só na metade
+superior. Esse é o comportamento esperado de true cells em uma metade das linhas testadas e de
+anti cells na outra (Seção~\ref{sec:ddr3}), com a fronteira no bit 9 do endereço de linha. Qual
+metade falha mais depende do teste: no conjunto de testes com $N = 1000$, a metade inferior
+concentrou 73 dos 100 erros, enquanto no teste de retenção o preenchimento com zeros encontrou 110
+células na metade superior e o com uns, 36 na inferior. Com uma única execução por configuração,
+essa diferença não pode ser atribuída às próprias linhas.
+
+Esses resultados apoiam, em parte, o modelo de erro usado nos trabalhos de integração de memórias
+aproximadas~\cite{felzmann2020risk5, filho2020axram, filho2022smartapprox}: os erros de refresh
+são bit flips isolados, de um bit por acesso, distribuídos uniformemente pelas posições da
+palavra. Por outro lado, eles não são independentes entre execuções, já que as mesmas células
+falham repetidamente, e o sentido da inversão depende da linha e do valor armazenado. Um dado
+igual ao valor descarregado da célula nunca é corrompido.
+
+\section{Terminação e driver de saída}
+\label{sec:res-odt}
+
+\begin{table}[htb]
+\centering
+\caption[Erros em função da terminação no chip e da impedância do driver]{Terminação no chip
+(RTT\_NOM, no lado da DRAM) e impedância do driver de saída da DRAM (DIC). Os valores padrão são
+\SI{40}{\ohm} para ambos. Todas as execuções calibraram e nenhuma teve timeout.}
+\label{tab:io}
+\begin{tabular}{lrr}
+\toprule
+Configuração & Palavras com erro & Bits invertidos \\
+\midrule
+Referência (RTT\_NOM \SI{40}{\ohm}, DIC \SI{40}{\ohm}) & 0 & 0 \\
+RTT\_NOM = \SI{60}{\ohm}   & 0 & 0 \\
+RTT\_NOM = \SI{120}{\ohm}  & 0 & 0 \\
+RTT\_NOM desativada        & \num{9797162} & \num{137785837} \\
+DIC = \SI{34}{\ohm}        & \num{3111724} & \num{43238509} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Aumentar a resistência de terminação, o que reduz a corrente de terminação, não gerou erros até
+\SI{120}{\ohm} (Tabela~\ref{tab:io}). Desativar a terminação corrompeu de 15\% a 22\% das palavras
+nos preenchimentos com padrões constantes e cerca de metade delas nos preenchimentos com endereço
+e dados aleatórios, com vários bits errados por palavra. Esse comportamento é típico de uma falha
+de integridade de sinal no barramento, e não de células fracas. A impedância de \SI{34}{\ohm} é
+um driver mais forte que o padrão, que não economiza energia; ela foi incluída por ser o único
+outro valor do parâmetro e falhou da mesma forma que a terminação desativada, cerca de três
+vezes menos.
+
+\section{Self-refresh}
+\label{sec:res-sref}
+
+Com o self-refresh mantido durante os \SI{10}{\second} ociosos do teste de retenção, nenhuma das
+três configurações perdeu dados: matriz completa (PASR = 000), bancos 0 a 3 (PASR = 001) e apenas
+o banco 0 (PASR = 011). Se os bancos excluídos tivessem de fato ficado \SI{10}{\second} sem
+refresh, eles mostrariam os mesmos erros de retenção observados com $N \ge 100$. A ausência
+desses erros indica que esses bancos continuaram recebendo refresh, e portanto o PASR não teve
+efeito demonstrável nesse aparato. Como o controlador não tem um bit de estado para o
+self-refresh, não é possível saber se a DRAM chegou a entrar nesse modo.
+
+\section{Discussão}
+\label{sec:discussao}
+
+Do ponto de vista de uma memória aproximada, o intervalo de refresh é o parâmetro mais promissor
+entre os testados. Até 30 vezes o intervalo padrão não houve nenhum erro em mais de 40 milhões de
+palavras lidas, e acima de 100 vezes os erros são bit flips isolados, em uma população fixa de
+células, que um código corretor de um erro por palavra ou uma lista das células fracas poderiam
+tratar. Como a retenção cai rapidamente com a temperatura~\cite{liu2013retention}, essa margem não
+pode ser considerada válida para um sistema aquecido. Na terminação, \SI{120}{\ohm} não gerou erros,
+o que indica espaço para reduzir a corrente de terminação. Reduzir os tempos entre comandos, por
+fim, não se mostrou uma alavanca útil nesse controlador: na maioria dos casos o espaçamento real
+não muda, e nos demais o controlador deixa de funcionar.
+
+Como limitações, a potência não foi medida, cada configuração foi executada uma única vez, sem
+controle da temperatura, e o espaçamento entre comandos e o truncamento do tREFI foram deduzidos
+do RTL, sem confirmação em simulação.
+
+\bookmarksetup{startatroot}
+
+\chapter*[Conclusão]{Conclusão}
+\addcontentsline{toc}{chapter}{Conclusão}
+\label{cap:conclusao}
+
+Este trabalho caracterizou o comportamento de erro da memória DDR3 de uma placa Arty A7-100T
+quando o controlador UberDDR3 é configurado fora dos valores da folha de dados, usando um aparato
+construído apenas com ferramentas de código aberto e reproduzível por meio do Nix. O intervalo de
+refresh mostrou a maior margem: ele pode ser aumentado em 30 vezes sem nenhum erro, e os erros que
+aparecem a partir de 100 vezes são bit flips isolados em uma população fixa de células fracas. A
+terminação no chip pode ser aumentada para \SI{120}{\ohm} sem erros, enquanto a redução dos tempos
+entre comandos nunca corrompeu dados, ou porque o controlador manteve o espaçamento real, ou porque
+deixou de calibrar. A análise do RTL também mostrou que o controlador trunca silenciosamente
+valores de tREFI acima de cerca de \SI{786}{\micro\second}.
+
+Os resultados indicam que o modelo de bit flips uniformes adotado em trabalhos anteriores sobre
+memórias aproximadas descreve bem a posição dos erros de refresh, mas não a sua repetibilidade nem
+a dependência do sentido da inversão em relação à linha e ao dado armazenado. Espera-se que este
+trabalho possa servir de um ponto de partida para o desenvolvimento de sistemas de memória
+aproximada baseados no controle dos parâmetros do controlador de DRAM.
+
+\section*{Trabalhos futuros}
+
+O próximo passo mais importante é medir a potência da DDR3 com o refresh estendido, a terminação
+de \SI{120}{\ohm}, o clock de \SI{300}{\mega\hertz} e o self-refresh, para quantificar a economia
+de energia que hoje é apenas inferida. A varredura do refresh também deve ser repetida várias
+vezes, com temperatura controlada e sobre o chip inteiro. Do lado do controlador, uma simulação
+com um modelo de DDR3 confirmaria o espaçamento entre comandos e o truncamento do tREFI, e expor o
+estado de self-refresh ao software permitiria testar novamente o PASR. Por fim, integrar o refresh
+estendido a uma interface de proteção de dados críticos, como as de Fabrício Filho
+et~al.~\cite{filho2020axram, filho2022static}, permitiria avaliar o efeito desses erros em
+aplicações reais.
+
+\postextual
+
+\bibliography{references}
+
+% ---- Apêndices ----
+\begin{apendicesenv}
+
+\chapter{Configurações executadas}
+\label{ap:configs}
+
+A Tabela~\ref{tab:configs} lista as 35 configurações executadas, com os nomes usados no script
+\code{sweep.py}. A coluna ``Retenção'' indica as configurações que também executaram o teste de
+retenção de \SI{10}{\second}. Os tempos estão em ns; as configurações que alteram o tRCD, o tRP
+ou o tRAS mantêm os outros dois em 13,75, 13,75 e \SI{35}{\nano\second}. Os dados brutos e os
+scripts de coleta estão no diretório \code{data/} do repositório do projeto.
+
+\begin{table}[htb]
+\centering
+\caption{Configurações executadas, com os nomes usados em \code{sweep.py}.}
+\label{tab:configs}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.6cm}cl@{}}
+\toprule
+Execução & Alteração em relação à referência & Retenção & Resultado \\
+\midrule
+\code{baseline}       & nenhuma                                      &     & passou \\
+\code{refi\_x10}      & \code{REFI\_SCALE} = 10                      & sim & passou \\
+\code{refi\_x30}      & \code{REFI\_SCALE} = 30                      & sim & passou \\
+\code{refi\_x100}     & \code{REFI\_SCALE} = 100                     & sim & falhou (1 bit) \\
+\code{refi\_x300}     & \code{REFI\_SCALE} = 300                     & sim & falhou (1 bit) \\
+\code{refi\_x1000}    & \code{REFI\_SCALE} = 1000                    & sim & falhou (1 bit) \\
+\code{refi\_x3000}    & \code{REFI\_SCALE} = 3000                    & sim & falhou (1 bit) \\
+\code{trefi\_2ms}     & tREFI = \SI{2}{\milli\second} (truncado para \SI{427}{\micro\second}) & sim & passou \\
+\code{trcd\_0}        & tRCD = 0                                     & sim & passou \\
+\code{trcd\_3000}     & tRCD = 3                                     &     & passou \\
+\code{trcd\_6000}     & tRCD = 6                                     &     & passou \\
+\code{trcd\_9000}     & tRCD = 9                                     &     & passou \\
+\code{trp\_0}         & tRP = 0                                      & sim & timeout de calibração \\
+\code{trp\_3000}      & tRP = 3                                      &     & passou \\
+\code{trp\_6000}      & tRP = 6                                      &     & passou \\
+\code{trp\_9000}      & tRP = 9                                      &     & passou \\
+\code{trcd\_trp\_0}   & tRCD = tRP = 0                               &     & timeout de calibração \\
+\code{all\_0}         & tRCD = tRP = tRAS = 0                        &     & timeout de calibração \\
+\code{tras\_0}        & tRAS = 0                                     &     & passou \\
+\code{twr\_twtr\_0}   & tWR = tWTR = tRTP = 0                        &     & passou \\
+\code{trfc\_0}        & tRFC = 0                                     & sim & timeout de calibração \\
+\code{trfc\_30ns}     & tRFC = 30                                    & sim & timeout de calibração \\
+\code{trfc\_90ns}     & tRFC = 90                                    &     & passou \\
+\code{clk\_300}       & clock da DDR3 de \SI{300}{\mega\hertz}       &     & passou \\
+\code{clk\_350}       & clock da DDR3 de \SI{350}{\mega\hertz}       &     & passou \\
+\code{clk\_400}       & clock da DDR3 de \SI{400}{\mega\hertz}       &     & passou (timing não fechado) \\
+\code{wr\_wtr\_rtp\_0\_clk350} & \SI{350}{\mega\hertz}, tWR = tWTR = tRTP = 0 & & passou \\
+\code{trcd\_tras\_wr\_0\_clk350} & \SI{350}{\mega\hertz}, tRCD = tRAS = tWR = tWTR = tRTP = 0 & & passou \\
+\code{rtt\_60ohm}     & RTT\_NOM = \SI{60}{\ohm}                      &     & passou \\
+\code{rtt\_120ohm}    & RTT\_NOM = \SI{120}{\ohm}                     &     & passou \\
+\code{rtt\_off}       & RTT\_NOM desativada                          &     & falhou (barramento) \\
+\code{dic\_34ohm}     & DIC = \SI{34}{\ohm}                           &     & falhou (barramento) \\
+\code{sref}           & self-refresh após 1024 ciclos ociosos        & sim & passou \\
+\code{pasr\_half}     & como \code{sref}, PASR = 001 (bancos 0 a 3)   & sim & passou \\
+\code{pasr\_eighth}   & como \code{sref}, PASR = 011 (banco 0)        & sim & passou \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{apendicesenv}
+
+\end{document}
