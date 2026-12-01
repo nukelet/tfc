@@ -368,9 +368,7 @@ população de células fracas, enquanto a maior parte das células retém os da
 temperatura ambiente~\cite{chang2017voltage, liu2013retention}. Além disso, a retenção cai
 rapidamente com a temperatura, e algumas células alternam entre tempos de retenção diferentes de
 uma medição para outra (variable retention time), de modo que um único teste não encontra todas
-as células fracas~\cite{liu2013retention}. Se a carga representa 1 ou 0 depende da célula: em
-uma true cell a carga armazena um 1, e o vazamento transforma 1 em 0; em uma anti cell ocorre o
-contrário~\cite{liu2013retention}.
+as células fracas~\cite{liu2013retention}.
 
 Por fim, o padrão DDR3 permite configurar, no registrador de modo MR1, a terminação no próprio
 chip (on-die termination, ODT) das linhas de dados, com resistência RTT\_NOM de
@@ -912,7 +910,7 @@ células, que um código corretor de um erro por palavra ou uma lista das célul
 tratar. Como a retenção cai rapidamente com a temperatura~\cite{liu2013retention}, essa margem não
 pode ser considerada válida para um sistema aquecido. Na terminação, \SI{120}{\ohm} não gerou erros,
 o que indica espaço para reduzir a corrente de terminação. Reduzir os tempos entre comandos, por
-fim, não se mostrou uma alavanca útil nesse controlador: na maioria dos casos o espaçamento real
+fim, não se mostrou um parâmetro útil nesse controlador: na maioria dos casos o espaçamento real
 não muda, e nos demais o controlador deixa de funcionar.
 
 Como limitações, a potência não foi medida, cada configuração foi executada uma única vez, sem
