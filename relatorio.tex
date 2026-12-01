@@ -297,9 +297,8 @@ um transistor de acesso e um capacitor que armazena o bit.}
 \end{figure}
 
 O padrão JEDEC~\cite{jedec2012ddr3} define intervalos mínimos entre esses comandos, os
-chamados parâmetros de timing, ilustrados na Figura~\ref{fig:timings}. Os valores usados como
-referência neste trabalho são os do grau de velocidade DDR3-1066 da memória
-utilizada~\cite{micron2gbddr3}.
+chamados parâmetros de timing, ilustrados na Figura~\ref{fig:timings}. Os valores usados neste
+trabalho estão resumidos na Tabela~\ref{tab:parametros}.
 
 \begin{figure}[htb]
 \centering
@@ -349,26 +348,47 @@ banco.}
 \label{fig:timings}
 \end{figure}
 
-O tRCD (\SI{13.75}{\nano\second}) é o tempo entre ACT e o primeiro RD ou WR, necessário para que
-os amplificadores de sensibilidade estabilizem. O tRAS (\SI{35}{\nano\second}) é o tempo mínimo
-em que a linha deve ficar aberta, já que a leitura de uma DRAM é destrutiva e o conteúdo das
-células é restaurado enquanto a linha está aberta. O tRP (\SI{13.75}{\nano\second}) é o tempo
-para as bitlines voltarem à tensão de pré-carga depois de um PRE. O tRTP
-(\SI{7.5}{\nano\second}) separa um RD do PRE seguinte, e o tWR (\SI{15}{\nano\second}) e o tWTR
-(\SI{7.5}{\nano\second}) são contados a partir do fim dos dados de uma escrita, até o PRE e até o
-próximo RD, respectivamente. O tRFC (\SI{160}{\nano\second} para um chip de
-\SI{2}{\giga\bit}) é a duração de um comando REF, durante a qual nenhum outro comando é aceito.
+O refresh é o parâmetro que mais difere dos demais. O tREFI é o intervalo médio entre dois
+comandos REF. Como a carga dos capacitores vaza com o tempo, cada linha precisa ser lida e
+reescrita periodicamente, e o chip precisa de 8192 comandos REF para cobrir todas as suas linhas,
+o que dá \SI{64}{\milli\second} entre dois refreshes da mesma linha. O tempo de retenção, porém,
+varia muito de uma célula para outra: o intervalo padrão é determinado por uma pequena população de
+células fracas, enquanto a maior parte das células retém os dados por segundos à temperatura
+ambiente~\cite{chang2017voltage, liu2013retention}. Além disso, a retenção cai rapidamente com a
+temperatura, e algumas células alternam entre tempos de retenção diferentes de uma medição para
+outra (variable retention time), de modo que um único teste não encontra todas as células
+fracas~\cite{liu2013retention}.
 
-O tREFI (\SI{7.8}{\micro\second}) tem um papel diferente dos demais: ele é o intervalo médio
-entre dois comandos REF. Como a carga dos capacitores vaza com o tempo, cada linha precisa ser
-lida e reescrita periodicamente, e o chip precisa de 8192 comandos REF para cobrir todas as suas
-linhas, o que dá \SI{64}{\milli\second} entre dois refreshes da mesma linha. O tempo de retenção,
-porém, varia muito de uma célula para outra: o intervalo padrão é determinado por uma pequena
-população de células fracas, enquanto a maior parte das células retém os dados por segundos à
-temperatura ambiente~\cite{chang2017voltage, liu2013retention}. Além disso, a retenção cai
-rapidamente com a temperatura, e algumas células alternam entre tempos de retenção diferentes de
-uma medição para outra (variable retention time), de modo que um único teste não encontra todas
-as células fracas~\cite{liu2013retention}.
+Os demais parâmetros controlam o intervalo mínimo entre comandos. O tRCD é o tempo entre ACT e o primeiro RD ou WR, necessário para que os amplificadores de
+sensibilidade estabilizem. O tRAS é o tempo mínimo em que a linha deve ficar aberta, já que a
+leitura de uma DRAM é destrutiva e o conteúdo das células é restaurado enquanto a linha está
+aberta. O tRP é o tempo para as bitlines voltarem à tensão de pré-carga depois de um PRE. O tRTP
+separa um RD do PRE seguinte, e o tWR e o tWTR são contados a partir do fim dos dados de uma
+escrita, até o PRE e até o próximo RD, respectivamente. O tRFC é a duração de um comando REF,
+durante a qual nenhum outro comando é aceito.
+
+\begin{table}[htb]
+\centering
+\caption[Valores de referência para os parâmetros de timing]{Valores de referência para os
+parâmetros de timing. Os valores de tRCD, tRP e tRAS são os do perfil \code{SPEED\_BIN} = 1 do
+UberDDR3~\cite{uberddr3}, e os demais são os valores padrão do controlador, que seguem o padrão
+JEDEC. O tRFC é o de um chip de \SI{2}{\giga\bit}, como o MT41K128M16~\cite{micron2gbddr3}.}
+\label{tab:parametros}
+\begin{tabular}{lll}
+\toprule
+Parâmetro & Valor & Intervalo medido \\
+\midrule
+tRCD & \SI{13.75}{\nano\second} & ACT até RD ou WR \\
+tRAS & \SI{35}{\nano\second} & ACT até PRE (tempo mínimo com a linha aberta) \\
+tRP & \SI{13.75}{\nano\second} & PRE até ACT \\
+tRTP & \SI{7.5}{\nano\second} & RD até PRE \\
+tWR & \SI{15}{\nano\second} & fim dos dados de escrita até PRE \\
+tWTR & \SI{7.5}{\nano\second} & fim dos dados de escrita até RD \\
+tRFC & \SI{160}{\nano\second} & duração de um REF \\
+tREFI & \SI{7.8}{\micro\second} & intervalo médio entre dois REF \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 Por fim, o padrão DDR3 permite configurar, no registrador de modo MR1, a terminação no próprio
 chip (on-die termination, ODT) das linhas de dados, com resistência RTT\_NOM de
@@ -521,7 +541,7 @@ configuração de referência passou em todos os testes, isso não introduziu er
 \section{System-on-chip}
 \label{sec:soc}
 
-O system-on-chip é descrito com o \texttt{LiteX}~\cite{kermarrec2020litex}, um framework em Python para
+O system-on-chip é definido e implementado usando o \texttt{LiteX}~\cite{kermarrec2020litex}, um framework em Python para
 construção de SoCs em FPGA. Ele contém:
 \begin{itemize}
   \item um processador VexRiscv~\cite{vexriscv} na variante ``lite'' (RV32IM, com cache de
@@ -537,8 +557,8 @@ construção de SoCs em FPGA. Ele contém:
 \end{itemize}
 
 Na configuração de referência, o clock da DDR3 é \SI{333.33}{\mega\hertz}, e o controlador e o
-processador operam a \SI{83.33}{\mega\hertz}. O controlador usa os tempos do grau DDR3-1066 e o
-tRFC de \SI{160}{\nano\second} de um chip de \SI{2}{\giga\bit}. A referência de
+processador operam a \SI{83.33}{\mega\hertz}. O controlador usa os tempos da Tabela~\ref{tab:parametros}, do perfil
+\code{SPEED\_BIN} = 1. A referência de
 \SI{200}{\mega\hertz} exigida pela calibração dos atrasos de entrada limita os clocks de DDR3
 possíveis a \SI{300}{\mega\hertz}, \SI{320}{\mega\hertz}, \SI{333.33}{\mega\hertz}, \SI{350}{\mega\hertz} e \SI{400}{\mega\hertz}.
 
@@ -590,17 +610,17 @@ do RTL do controlador. Valores em negrito são menores que os da configuração 
 \small\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{lcccccc}
 \toprule
-Configuração & ACT$\to$RD & PRE$\to$ACT & ACT$\to$PRE & RD$\to$PRE & WR$\to$RD & WR$\to$PRE \\
+Configuração & \shortstack{ACT$\to$RD\\(ciclos)} & \shortstack{PRE$\to$ACT\\(ciclos)} & \shortstack{ACT$\to$PRE\\(ciclos)} & \shortstack{RD$\to$PRE\\(ciclos)} & \shortstack{WR$\to$RD\\(ciclos)} & \shortstack{WR$\to$PRE\\(ciclos)} \\
 \midrule
-referência            & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & 17 (51) \\
-tRCD = 0 ou 3\,ns     & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & 17 (51) \\
-tRCD = 6\,ns          & 6 (18) & \textbf{5 (15)} & 15 (45) & 5 (15) & 16 (48) & 17 (51) \\
-tRCD = 9\,ns          & 7 (21) & 6 (18) & 14 (42) & 7 (21) & 16 (48) & \textbf{15 (45)} \\
-tRP = 0 a 9\,ns       & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & 17 (51) \\
-tRAS = 0              & 5 (15) & 6 (18) & \textbf{2 (6)}  & 5 (15) & 16 (48) & 17 (51) \\
-tWR = 0               & 5 (15) & 6 (18) & 14 (42) & 5 (15) & 16 (48) & \textbf{9 (27)} \\
-tWTR = 0              & 5 (15) & 6 (18) & 14 (42) & 5 (15) & \textbf{12 (36)} & 17 (51) \\
-tRTP = 0              & 5 (15) & 6 (18) & 14 (42) & \textbf{1 (3)} & 16 (48) & 17 (51) \\
+referência            & 5 (15\,ns) & 6 (18\,ns) & 14 (42\,ns) & 5 (15\,ns) & 16 (48\,ns) & 17 (51\,ns) \\
+tRCD = 0 ou 3\,ns     & 5 (15\,ns) & 6 (18\,ns) & 14 (42\,ns) & 5 (15\,ns) & 16 (48\,ns) & 17 (51\,ns) \\
+tRCD = 6\,ns          & 6 (18\,ns) & \textbf{5 (15\,ns)} & 15 (45\,ns) & 5 (15\,ns) & 16 (48\,ns) & 17 (51\,ns) \\
+tRCD = 9\,ns          & 7 (21\,ns) & 6 (18\,ns) & 14 (42\,ns) & 7 (21\,ns) & 16 (48\,ns) & \textbf{15 (45\,ns)} \\
+tRP = 0 a 9\,ns       & 5 (15\,ns) & 6 (18\,ns) & 14 (42\,ns) & 5 (15\,ns) & 16 (48\,ns) & 17 (51\,ns) \\
+tRAS = 0              & 5 (15\,ns) & 6 (18\,ns) & \textbf{2 (6\,ns)} & 5 (15\,ns) & 16 (48\,ns) & 17 (51\,ns) \\
+tWR = 0               & 5 (15\,ns) & 6 (18\,ns) & 14 (42\,ns) & 5 (15\,ns) & 16 (48\,ns) & \textbf{9 (27\,ns)} \\
+tWTR = 0              & 5 (15\,ns) & 6 (18\,ns) & 14 (42\,ns) & 5 (15\,ns) & \textbf{12 (36\,ns)} & 17 (51\,ns) \\
+tRTP = 0              & 5 (15\,ns) & 6 (18\,ns) & 14 (42\,ns) & \textbf{1 (3\,ns)} & 16 (48\,ns) & 17 (51\,ns) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -668,8 +688,8 @@ self-refresh com PASR. A lista completa está no Apêndice~\ref{ap:configs}.
 \chapter{Resultados}
 \label{cap:resultados}
 
-A configuração de referência (\SI{333}{\mega\hertz}, tempos DDR3-1066, terminação e driver
-padrão) passou no conjunto de testes completo sem nenhum erro e sem nenhum timeout. As seções a
+A configuração de referência (\SI{333}{\mega\hertz}, tempos do perfil \code{SPEED\_BIN} = 1,
+terminação e driver padrão) passou no conjunto de testes completo sem nenhum erro e sem nenhum timeout. As seções a
 seguir apresentam os desvios em relação a ela, um grupo de parâmetros por vez.
 
 \section{Tempos entre comandos e frequência}
